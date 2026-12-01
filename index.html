@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hoja de campo Coastlines</title>
+<meta name="theme-color" content="#0A6E86">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+/* Layout: sticky bar (salida + estado de guardado), two tabs (General, Residuos) and numbered steps; one step on screen at a time, single readable column, large touch controls. */
+:root{
+  --bg:#EDF2F4; --surface:#FFFFFF; --ink:#0F2733; --muted:#4C616B; --line:#C3D0D6; --accent:#0A6E86; --accent-ink:#FFFFFF; --chip:#E6EEF1; --soft:#F4F8F9;
+  --ok:#17794A; --ok-bg:#DDF2E6; --warn:#8A5A00; --warn-bg:#FBEFD2; --bad:#B3261E; --bad-bg:#FBE2DF;
+  --f-display:"Segoe UI",Roboto,system-ui,sans-serif; --f-body:Roboto,"Segoe UI",system-ui,sans-serif; --f-mono:"Roboto Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0C1A21; --surface:#14262F; --ink:#E8F0F3; --muted:#A3B6BF; --line:#2F4651; --accent:#4FC3DC; --accent-ink:#06222B; --chip:#1D343F; --soft:#182C36;
+  --ok:#6FD39C; --ok-bg:#143526; --warn:#F0C267; --warn-bg:#3B2E10; --bad:#FF8A80; --bad-bg:#45201D; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--f-body);margin:0}
+.top{position:sticky;top:0;z-index:9;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.in{max-width:800px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:10px}
+.bar h1{font:600 19px/1.2 var(--f-display);margin:0;flex:1 1 220px;min-width:0}
+.bar h1 small{display:block;font:500 13px/1.3 var(--f-mono);color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+.pill{font:500 13px var(--f-body);padding:7px 12px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-block:0 10px}
+.tab{min-height:50px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:600 17px var(--f-display);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.tab[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.steps{display:flex;gap:6px;overflow-x:auto;padding-block:0 10px}
+.stepb{flex:none;min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--f-body);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.stepb[aria-current="true"]{border:2px solid var(--accent);color:var(--accent);font-weight:600}
+.badge{font:500 12px var(--f-mono);padding:2px 7px;border-radius:999px;background:var(--warn-bg);color:var(--warn)}
+.badge.done{background:var(--ok-bg);color:var(--ok)}
+main.in{padding-block:20px calc(72px + env(safe-area-inset-bottom,0px));display:grid;gap:18px}
+main>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h2{font:600 21px/1.25 var(--f-display);margin:0 0 6px;text-wrap:balance}
+.note{color:var(--muted);font-size:15px;margin:0 0 4px;max-width:66ch;overflow-wrap:anywhere}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px;margin-top:18px}
+@media (max-width:620px){.form{grid-template-columns:minmax(0,1fr)}}
+.f{display:flex;flex-direction:column;gap:7px;min-width:0}
+.f.wide{grid-column:1/-1}
+.lab{font:600 15px/1.3 var(--f-body)}
+.unit{font-weight:400;color:var(--muted)}
+.hint{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+input[type=text],input[type=date],input[type=time],textarea,select{width:100%;min-height:50px;padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:17px var(--f-body)}
+textarea{min-height:92px;resize:vertical;line-height:1.4}
+input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:48px;min-width:52px;padding:6px 15px;border-radius:10px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font:500 16px/1.2 var(--f-body);cursor:pointer;text-align:center}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.row2{display:flex;gap:8px;align-items:stretch}
+.row2>*{min-width:0}.row2>input{flex:1}
+.btn{min-height:50px;padding:0 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:600 16px var(--f-body);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{min-height:44px;padding:0 13px;font-size:15px;font-weight:500}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.stp{flex:none;width:52px;padding:0;font:600 22px var(--f-body)}
+.counter input{text-align:center;font-family:var(--f-mono)}
+.coord{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px}
+.coord .ll{grid-column:1/-1}
+.coord label{display:block;font:500 13px var(--f-mono);color:var(--muted);margin-bottom:4px}
+.gps{grid-column:1/-1;border:2px solid var(--accent);border-radius:12px;padding:14px;background:var(--surface);display:grid;gap:10px}
+.gps .acc{font:600 40px/1 var(--f-mono)}
+.gps .acc.ok{color:var(--ok)}.gps .acc.warn{color:var(--warn)}.gps .acc.bad{color:var(--bad)}
+.gps .meter{height:10px;border-radius:999px;background:var(--chip);overflow:hidden}
+.gps .meter i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.seg .chip{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:6px 8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--ok)}
+.chip[aria-pressed="true"] .dot{background:var(--accent-ink);opacity:.5}.chip[aria-pressed="true"] .dot.on{opacity:1}
+.cats{margin-top:16px;border-top:1px solid var(--line)}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) 200px 150px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cat.one{grid-template-columns:minmax(0,1fr) 200px}
+.cat>*{min-width:0}
+.cat .cn{font-weight:600}
+.cat.head{padding:8px 0;font:500 13px var(--f-mono);color:var(--muted)}
+.cat.tot{font:500 15px var(--f-mono);border-bottom:0}
+.cat .nt{grid-column:1/-1}
+@media (max-width:620px){.cat,.cat.one{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cat .cn{grid-column:1/-1}.cat.head{display:none}}
+.info{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px;display:grid;gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.navrow{display:flex;justify-content:space-between;gap:10px}
+.list{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.salida{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;min-height:64px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:600 17px var(--f-body);cursor:pointer}
+.salida small{display:block;font:400 13px var(--f-mono);color:var(--muted);margin-top:2px}
+.miss{margin:8px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
+.msg{font-size:15px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="in bar">
+    <h1>Hoja de campo<small id="sub">Monitoreo costero INTEC – The Ocean Cleanup</small></h1>
+    <span class="pill" id="pill" role="status">Listo</span>
+    <button class="btn sm" id="copy-btn" type="button" hidden>Guardado y copias</button>
+    <button class="btn sm" id="home-btn" type="button" hidden>Salidas</button>
+  </div>
+  <div class="in tabs" id="tabs" hidden></div>
+  <div class="in steps" id="steps" hidden></div>
+</div>
+<main class="in" id="main"></main>
+
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in (attrs||{})){const v=attrs[k];if(v==null||v===false)continue;if(k==="value")e.value=v;else if(k==="class")e.className=v;else e.setAttribute(k,v===true?"":v)}for(const c of kids){if(c==null)continue;e.append(c)}return e}
+const $=id=>document.getElementById(id);
+const LS="hc2:";
+let localOK=true;
+function lsGet(k){try{const s=localStorage.getItem(LS+k);return s?JSON.parse(s):null}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v));return true}catch(e){localOK=false;return false}}
+function lsDel(k){try{localStorage.removeItem(LS+k)}catch(e){}}
+function lsKeys(prefix){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(LS+prefix))out.push(k.slice(LS.length))}}catch(e){}return out}
+const TZ="America/Santo_Domingo";
+const hhmm=d=>d.toLocaleTimeString("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+const todayRD=()=>new Date().toLocaleDateString("en-CA",{timeZone:TZ});
+const empty=v=>v==null||v===""||(Array.isArray(v)&&!v.length);
+const cm=x=>String(x).replace(".",",");
+function armed(btn,label,fn){let on=false;btn.addEventListener("click",()=>{if(!on){on=true;btn.textContent="Toca otra vez para confirmar";setTimeout(()=>{on=false;btn.textContent=label},3500);return}on=false;btn.textContent=label;fn()})}
+
+/* ---------- coordinates: lat/lon (WGS 84) to UTM ---------- */
+function toUTM(lat,lon){const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2);
+  const zone=Math.floor((lon+180)/6)+1,l0=((zone-1)*6-177)*Math.PI/180,p=lat*Math.PI/180,l=lon*Math.PI/180;
+  const N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=Math.cos(p)*(l-l0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+  const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000;
+  let No=k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));
+  if(lat<0)No+=1e7;return{zone,e:Math.round(E),n:Math.round(No)}}
+function parseLL(s){s=String(s||"").trim();if(!s)return null;let lat,lon;
+  const num=x=>parseFloat(String(x).replace(",","."));
+  const dms=[...s.matchAll(/(-?\d+(?:[.,]\d+)?)\s*°\s*(?:(\d+(?:[.,]\d+)?)\s*['′’])?\s*(?:(\d+(?:[.,]\d+)?)\s*(?:"|″|”|''))?\s*([NSEWO])?/gi)];
+  if(dms.length>=2){const c=dms.slice(0,2).map(m=>{const d=num(m[1]);let v=Math.abs(d)+(m[2]?num(m[2])/60:0)+(m[3]?num(m[3])/3600:0);if(d<0||/[SWO]/i.test(m[4]||""))v=-v;return v});lat=c[0];lon=c[1]}
+  else{let t=s.split(/[;\s]+/).filter(Boolean);if(t.length<2)t=s.split(",");if(t.length!==2)return null;lat=num(t[0].replace(/,$/,""));lon=num(t[1])}
+  if(!isFinite(lat)||!isFinite(lon))return null;if(Math.abs(lat)>60&&Math.abs(lon)<=60){const x=lat;lat=lon;lon=x}
+  if(lon>0)lon=-lon; /* República Dominicana: longitud oeste */
+  if(Math.abs(lat)>90||Math.abs(lon)>180)return null;return{lat,lon}}
+
+/* ---------- catalogue ---------- */
+const SITES={plt:["Playa de la Tortuga","Santo Domingo, Distrito Nacional","Impact",18.45,-69.915],par:["Sitio Los Patos – Paraíso","Paraíso, Barahona","Impact",17.952329,-71.186012],car:["Playa Caracoles","Azua","Control",18.35,-70.60],jud:["Playa Juan Dolio","San Pedro de Macorís","Control",18.41,-69.43],sac:["Playa San Cristóbal","San Cristóbal","Impact",18.29,-70.12]};
+const CATS=[["PET","PET"],["Hard","Plástico duro"],["Soft","Plástico blando"],["Foam","Espuma plástica"],["NonPlastic","No plástico"],["Textile","Ropa / textiles"]];
+const DIR8=["N","NE","E","SE","S","SW","W","NW"].map(x=>[x,x]);
+const YN=[["Y","Sí"],["N","No"]], COVER=["0","25","50","75","100"].map(x=>[x,x+" %"]);
+const PHOTO="Formato del ID: AAAAMMDD_Ciudad_Sitio_Ecosistema_Unidad_TipoDato_Residuo_N.º";
+const WX=["weather","cloud","rain_recent","air_temp","wind_dir","wind_speed","wave_dir","wave_h","tide_stage","tide_h","tidal_range"];
+const GENERAL=[
+ {id:"datos",short:"Datos",title:"Datos de la salida",fields:[
+  {k:"city",l:"Ciudad",t:"text"},{k:"site",l:"Sitio (código acordado)",t:"text"},
+  {k:"date",l:"Fecha",t:"date"},{k:"unit",l:"Unidad experimental",t:"choice",o:[["Impact","Impact"],["Control","Control"]],h:"En Impact se retiran los residuos; en Control no se retira nada."},
+  {k:"event",l:"Evento de monitoreo",t:"choice",wide:1,o:[["Baseline 1","Línea base 1"],["Baseline 2","Línea base 2"],["Monitoring","Monitoreo n.º"]]},{k:"event_no",l:"N.º de monitoreo (si aplica)",t:"num",opt:1},
+  {k:"surveyors",l:"Nombres del equipo",t:"text",wide:1},
+  {k:"start",l:"Inicio del levantamiento",t:"time",h:"Al marcar la hora de inicio se carga el clima de ese momento."},{k:"end",l:"Fin del levantamiento",t:"time"},
+  {k:"fauna_start",l:"Inicio del censo de fauna (20 min)",t:"time"},{k:"fauna_end",l:"Fin del censo de fauna",t:"time"},
+  {k:"site_desc",l:"Descripción del sitio (ubicación, tipo)",t:"area",wide:1}]},
+ {id:"transecto",short:"Transecto",title:"Playa y transecto",note:"Coordenadas en UTM (WGS 84). Párate en el punto y toca «Usar GPS»: verás la precisión en vivo y el punto se captura solo cuando deja de mejorar.",fields:[
+  {k:"utm_zone",l:"Zona UTM / hemisferio",t:"text"},{k:"folder_id",l:"ID de la carpeta de fotos y videos",t:"text"},
+  {k:"t_start",l:"Inicio del transecto",t:"coord",wide:1},{k:"t_end",l:"Fin del transecto",t:"coord",wide:1},
+  {k:"beach_len",l:"Largo de la playa",u:"m",t:"num"},{k:"beach_wid",l:"Ancho de la playa",u:"m",t:"num"},
+  {k:"t_len",l:"Largo del transecto",u:"m; el ancho es fijo, 5 m",t:"num"},{k:"dist_water",l:"Distancia del transecto a la orilla",u:"m",t:"num"},
+  {k:"tide_line",l:"Línea de marea usada",t:"choice",o:[["High tide line","Marea alta"],["Other","Otra"]]},{k:"tide_line_note",l:"Justificación si es otra",t:"text",opt:1},
+  {k:"beach_type",l:"Tipo de playa",t:"choice",wide:1,o:[["Dissipative","Disipativa"],["Intermediate","Intermedia"],["Reflective","Reflectiva"]]},
+  {k:"video_id",l:"ID del video del transecto",t:"text",wide:1},
+  {k:"lq1",l:"Inicio del cuadrante grande 1",t:"coord",wide:1},{k:"lq2",l:"Inicio del cuadrante grande 2",t:"coord",wide:1},{k:"lq3",l:"Inicio del cuadrante grande 3",t:"coord",wide:1}]},
+ {id:"clima",short:"Clima y marea",title:"Clima y marea",fields:[
+  {k:"weather",l:"Tiempo (nubes / lluvia)",t:"text",wide:1},
+  {k:"cloud",l:"Cobertura de nubes",u:"%",t:"num"},{k:"air_temp",l:"Temperatura del aire",u:"°C",t:"num"},
+  {k:"rain_recent",l:"Lluvias recientes (fecha / intensidad)",t:"area",wide:1},
+  {k:"wind_dir",l:"Dirección del viento (de dónde viene)",t:"choice",wide:1,o:DIR8},{k:"wind_speed",l:"Velocidad del viento",u:"km/h",t:"num",wide:1},
+  {k:"wave_dir",l:"Dirección de las olas (de dónde vienen)",t:"choice",wide:1,o:DIR8},{k:"wave_h",l:"Altura de las olas",u:"m",t:"num",wide:1},
+  {k:"tide_stage",l:"Estado de la marea",t:"choice",wide:1,o:[["Low","Baja"],["Ebb","Bajando"],["Mid","Media"],["Flood","Subiendo"],["High","Alta"]]},
+  {k:"tide_h",l:"Altura de la marea",u:"m",t:"num"},{k:"tidal_range",l:"Rango mareal estimado",u:"m",t:"num"},
+  {k:"ht_mark",l:"Hay marca de marea alta",t:"choice",o:YN},
+  {k:"sediment",l:"Tipo de sedimento",t:"multi",wide:1,o:[["Rocky","Rocoso"],["Mud","Lodo"],["Silt","Limo"],["Sand","Arena"],["Biogenic","Biogénico"],["Mixed","Mixto"],["Other","Otro"]]},{k:"sediment_other",l:"Sedimento: detalle si es otro",t:"text",opt:1,wide:1}]},
+ {id:"contexto",short:"Contexto",title:"Contexto del sitio y desviaciones",fields:[
+  {k:"hydro",l:"Condiciones hidrológicas locales (ríos, agua subterránea, marejadas)",t:"area",wide:1},
+  {k:"users",l:"Usuarios de la playa",t:"choice",wide:1,o:[["None/negligible","Ninguno"],["Low","Bajo"],["Moderate","Moderado"],["High","Alto"],["Very high","Muy alto"]]},
+  {k:"animals",l:"Vehículos / ganado / animales domésticos presentes",t:"area",wide:1},
+  {k:"activity",l:"Actividad humana o industrias cercanas",t:"area",wide:1},
+  {k:"barriers",l:"Barreras artificiales o naturales",t:"area",wide:1},
+  {k:"events",l:"Eventos ambientales en las semanas previas",t:"area",wide:1},
+  {k:"deviation",l:"Desviación del protocolo",t:"multi",wide:1,o:[["No deviation","Sin desviación"],["Incomplete transect/quadrat","Transecto o cuadrante incompleto"],["Reduced survey area","Área reducida"],["Poor weather/visibility","Mal tiempo o visibilidad"],["Equipment failure","Falla de equipo"],["Personnel change","Cambio de personal"],["Environmental constraint","Restricción ambiental"],["Other","Otra"]]},
+  {k:"dev_reason",l:"Motivo de la desviación",t:"area",opt:1,wide:1},{k:"dev_agreed",l:"Acordada con The Ocean Cleanup",t:"choice",o:YN,opt:1},
+  {k:"other_obs",l:"Otras observaciones",t:"area",wide:1}]}];
+const QUAD=[{k:"lq_cover",l:"Cobertura de macrorresiduos en el cuadrante grande (5 × 5 m)",t:"choice",o:COVER,wide:1},{k:"lq_photo",l:"ID de foto del cuadrante grande",t:"text",wide:1},{k:"sq_count",l:"Mesorresiduos en el cuadrante pequeño (n.º de ítems)",t:"count"},{k:"sq_weight",l:"Peso de los mesorresiduos",u:"kg",t:"num",only:"Impact"},{k:"sq_photo",l:"ID de foto del cuadrante pequeño",t:"text",wide:1}];
+const RES=[{id:"a",short:"A · Transecto"},{id:"b",short:"B · Cuadrantes"},{id:"c",short:"C · Categorías"},{id:"d",short:"D · Retirados",only:"Impact"}];
+
+/* ---------- state and storage (everything lives on this device) ---------- */
+let SID=null,parts={},VIEW="home",STEP={general:0,residuos:0},Q="1",lastSave=0,wxBusy=false,wxMsg="",gpsStop=null;
+const saveT={};
+function part(name){return parts[name]||(parts[name]={d:{},t:0})}
+function unit(){return part("general").d.unit||""}
+function saveNow(name){if(SID&&parts[name]){if(lsSet("p:"+SID+":"+name,parts[name])){lastSave=Date.now()}pill()}}
+function saveLocal(name){clearTimeout(saveT[name]);saveT[name]=setTimeout(()=>saveNow(name),200)}
+function touch(name){part(name).t=Date.now();saveLocal(name);clearTimeout(touch.t);touch.t=setTimeout(afterChange,300)}
+let wxT=null;
+function acc(name){return{get:k=>part(name).d[k],set(k,v){const d=part(name).d;if(empty(v))delete d[k];else d[k]=v;touch(name);
+  if(name==="general"&&(k==="start"||k==="date")){clearTimeout(wxT);wxT=setTimeout(()=>loadWeather(false),900)}}}}
+function indexBody(){const g=part("general").d;return{name:g.site||"",city:g.city||"",date:g.date||"",unit:g.unit||""}}
+function pill(){const el=$("pill");let txt,cls="ok";
+  if(!localOK){txt="No se pudo guardar en la tablet";cls="bad"}
+  else if(!SID){txt=navigator.onLine===false?"Sin internet":"Listo";cls=navigator.onLine===false?"warn":""}
+  else{txt=(lastSave?"Guardado en la tablet · "+hhmm(new Date(lastSave)):"Guardado en la tablet")+(navigator.onLine===false?" · sin internet":"")}
+  el.textContent=txt;el.className="pill"+(cls?" "+cls:"")}
+
+/* ---------- weather and tide for the moment of the survey (Open-Meteo, straight from the tablet) ---------- */
+const D8=["N","NE","E","SE","S","SW","W","NW"],d8=a=>D8[Math.round((((a%360)+360)%360)/45)%8];
+const WXT=k=>k>=95?"Tormenta eléctrica":k>=80?"Chubascos":k>=61?"Lluvia":k>=51?"Llovizna":k>=45?"Niebla":k===3?"Nublado":k===2?"Parcialmente nublado":k===1?"Mayormente despejado":"Despejado";
+const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+function wxPoint(){const g=part("general").d,p=parseLL(g.t_start_ll);if(p)return{lat:p.lat,lon:p.lon,src:"el inicio del transecto"};const s=SITES[SID.split("_")[0]];return s?{lat:s[3],lon:s[4],src:"la coordenada del sitio"}:null}
+function wxHour(){const g=part("general").d;if(g.start&&/^\d\d:/.test(g.start))return{h:+g.start.slice(0,2),why:"la hora de inicio"};if(g.date===todayRD())return{h:+hhmm(new Date()).slice(0,2),why:"la hora actual"};return{h:9,why:"las 09:00 (sin hora de inicio)"}}
+async function getJSON(url){const r=await fetch(url,{cache:"no-store"});const j=await r.json();if(!r.ok||j.error)throw new Error(j.reason||("HTTP "+r.status));return j}
+async function loadWeather(manual){
+  if(!SID||wxBusy)return;const g=part("general").d,pt=wxPoint(),date=g.date;
+  if(!date||!pt){if(manual){wxMsg=!date?"Pon la fecha de la salida primero.":"Captura el inicio del transecto con el GPS para saber dónde consultar el clima.";redrawClima()}return}
+  if(navigator.onLine===false){wxMsg="Sin internet: el clima se cargará cuando vuelva la señal.";redrawClima();return}
+  const {h:hr,why}=wxHour(),d0=new Date(date+"T12:00:00Z"),from=new Date(d0-14*864e5).toISOString().slice(0,10),q="latitude="+pt.lat.toFixed(5)+"&longitude="+pt.lon.toFixed(5)+"&timezone="+encodeURIComponent(TZ);
+  wxBusy=true;wxMsg="Consultando el clima de ese momento…";redrawClima();
+  try{
+    const [W,M]=await Promise.all([
+      getJSON("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&daily=precipitation_sum&start_date="+from+"&end_date="+date),
+      getJSON("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,sea_level_height_msl&cell_selection=sea&start_date="+date+"&end_date="+date)]);
+    const stamp=date+"T"+String(hr).padStart(2,"0")+":00",wi=W.hourly.time.indexOf(stamp),mi=M.hourly.time.indexOf(stamp);
+    if(wi<0||W.hourly.temperature_2m[wi]==null)throw new Error("sin dato para esa fecha y hora");
+    const w=W.hourly,m=M.hourly,v={},r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100,pr=w.precipitation[wi]||0;
+    v.weather=WXT(w.weather_code[wi])+(pr>=0.1?"; lluvia "+cm(r1(pr))+" mm en esa hora":"; sin lluvia");
+    v.cloud=String(Math.round(w.cloud_cover[wi]));v.air_temp=cm(r1(w.temperature_2m[wi]));
+    v.wind_dir=d8(w.wind_direction_10m[wi]);v.wind_speed=Math.round(w.wind_speed_10m[wi])+" (ráfagas "+Math.round(w.wind_gusts_10m[wi])+")";
+    const dy=W.daily,di=dy.time.indexOf(date),prev=[];let tot=0;for(let j=Math.max(0,di-14);j<di;j++){const p=dy.precipitation_sum[j]||0;tot+=p;if(p>=2)prev.push((+dy.time[j].slice(8,10))+" "+MES[+dy.time[j].slice(5,7)-1]+": "+cm(r1(p))+" mm")}
+    v.rain_recent=(prev.length?prev.join("; ")+". ":"Sin días de 2 mm o más. ")+"Total 14 días previos: "+cm(r1(tot))+" mm";
+    if(mi>=0&&m.wave_height[mi]!=null){v.wave_dir=d8(m.wave_direction[mi]);v.wave_h=cm(r2(m.wave_height[mi]))}
+    if(mi>=0&&m.sea_level_height_msl[mi]!=null){const sl=m.sea_level_height_msl.filter(x=>x!=null),lo=Math.min(...sl),hi=Math.max(...sl),ran=hi-lo,cur=m.sea_level_height_msl[mi],a=m.sea_level_height_msl[Math.max(0,mi-1)]??cur,b=m.sea_level_height_msl[Math.min(m.time.length-1,mi+1)]??cur,sl2=b-a;
+      v.tide_stage=Math.abs(sl2)<0.02?(cur>=hi-0.25*ran?"High":cur<=lo+0.25*ran?"Low":"Mid"):sl2>0?"Flood":"Ebb";v.tide_h=cm(r2(cur));v.tidal_range=cm(r2(ran))}
+    /* overwrite only the boxes nobody edited by hand since the last automatic fill */
+    const auto=g.wx_auto||{};let n=0;WX.forEach(k=>{if(v[k]==null)return;if(manual==="force"||empty(g[k])||g[k]===auto[k]){if(g[k]!==v[k])n++;g[k]=v[k]}});
+    g.wx_auto=v;g.wx_src="Open-Meteo (modelo), dato de las "+String(hr).padStart(2,"0")+":00 del "+date+" en "+pt.src+"; consultado a las "+hhmm(new Date());
+    touch("general");wxMsg=n?"":"Sin cambios: las casillas ya tenían ese dato o las editaste a mano.";
+  }catch(e){wxMsg="No se pudo cargar el clima ("+(e&&e.message?e.message:"error")+"). Llena las casillas en campo o vuelve a intentar.";}
+  finally{wxBusy=false;redrawClima()}}
+function redrawClima(){if(VIEW==="general"&&GENERAL[STEP.general].id==="clima")render(true)}
+function weatherInfo(){const g=part("general").d,box=h("div",{class:"info"}),msg=h("div"),hr=wxHour();
+  msg.textContent=g.wx_src?"Llenado con: "+g.wx_src+". Es un valor de modelo para esa hora: corrige cada casilla con lo que midan en la playa.":"Aquí se carga el clima del momento del levantamiento: el de la fecha de la salida a la hora de inicio.";
+  const b=h("button",{class:"btn sm",type:"button"},"Cargar el clima de "+hr.why);b.disabled=wxBusy;b.addEventListener("click",()=>loadWeather(true));
+  const row=h("div",{class:"acts",style:"margin-top:0"},b);
+  if(g.wx_src){const f=h("button",{class:"btn sm",type:"button"},"Reemplazar también lo editado a mano");armed(f,"Reemplazar también lo editado a mano",()=>loadWeather("force"));row.append(f)}
+  box.append(msg,row);if(wxMsg)box.append(h("div",{class:"hint"},wxMsg));return box}
+
+/* ---------- live GPS capture ---------- */
+function gpsPanel(onDone,onClose){
+  const accEl=h("div",{class:"acc"},"—"),st=h("div",null,"Buscando satélites…"),meter=h("i"),info=h("div",{class:"hint"}),now=h("button",{class:"btn sm pri",type:"button",disabled:true},"Capturar ahora"),cancel=h("button",{class:"btn sm",type:"button"},"Cancelar");
+  const box=h("div",{class:"gps"},h("div",{class:"hint"},"Precisión del GPS en vivo"),accEl,h("div",{class:"meter"},meter),st,info,h("div",{class:"acts",style:"margin-top:0"},now,cancel));
+  if(!navigator.geolocation){st.textContent="Este navegador no da acceso al GPS.";cancel.addEventListener("click",onClose);return box}
+  const rs=[];let best=Infinity,lastImp=Date.now(),t0=Date.now(),over=false;
+  const stop=()=>{over=true;navigator.geolocation.clearWatch(wid);clearInterval(tick);if(gpsStop===stop)gpsStop=null};
+  const finish=how=>{if(over||!rs.length)return;const t=Date.now();let sel=rs.filter(r=>t-r.t<=20000&&r.a<=best+2);if(sel.length<3)sel=rs.slice(-Math.min(3,rs.length));
+    let sw=0,la=0,lo=0;sel.forEach(r=>{const w=1/(r.a*r.a);sw+=w;la+=r.lat*w;lo+=r.lon*w});stop();onDone({lat:la/sw,lon:lo/sw,acc:Math.min(...sel.map(r=>r.a)),n:sel.length,how})};
+  const paint=()=>{if(!rs.length)return;const a=rs[rs.length-1].a,quiet=Math.round((Date.now()-lastImp)/1000);accEl.textContent="± "+cm(Math.round(a*10)/10)+" m";accEl.className="acc "+(a<=5?"ok":a<=10?"warn":"bad");
+    meter.style.width=Math.min(100,Math.round(100*Math.min(quiet,10)/10))+"%";
+    st.textContent=best<=3?"Precisión excelente: capturando…":quiet<10?"Mejorando la precisión; quédate quieto en el punto…":"Precisión estable: capturando…";
+    info.textContent="Mejor lectura: ± "+cm(Math.round(best*10)/10)+" m · lecturas: "+rs.length};
+  const wid=navigator.geolocation.watchPosition(p=>{if(over)return;const a=p.coords.accuracy;rs.push({lat:p.coords.latitude,lon:p.coords.longitude,a,t:Date.now()});if(a<best-0.5){best=a;lastImp=Date.now()}else if(a<best)best=a;now.disabled=false;paint()},
+    e=>{st.textContent=e.code===1?"Permiso de ubicación denegado. Actívalo para esta app en los ajustes del navegador.":e.code===2?"Sin señal de GPS todavía. Sal a cielo abierto y espera.":"El GPS tarda en responder; sigue esperando o cancela."},
+    {enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  const tick=setInterval(()=>{paint();const el=Date.now()-t0;if(rs.length>=5&&el>=8000&&(Date.now()-lastImp>=10000||best<=3))finish("auto");else if(el>=90000&&rs.length)finish("tiempo")},1000);
+  now.addEventListener("click",()=>finish("manual"));cancel.addEventListener("click",()=>{stop();onClose()});
+  if(gpsStop)gpsStop();gpsStop=stop;return box}
+
+/* ---------- field rendering ---------- */
+let uid=0;
+function chips(opts,isOn,onTap,cls){const box=h("div",{class:cls||"chips",role:"group"});opts.forEach(([v,l])=>{const b=h("button",{class:"chip",type:"button","aria-pressed":isOn(v)?"true":"false"},l);b.addEventListener("click",()=>{onTap(v);[...box.children].forEach((c,i)=>c.setAttribute("aria-pressed",isOn(opts[i][0])?"true":"false"))});box.append(b)});return box}
+function control(a,f,k,id,bare){
+  const v=a.get(k),al=bare?f.l+(f.u?" ("+f.u+")":""):null;
+  if(f.t==="text"||f.t==="num"){const i=h("input",{id,type:"text",inputmode:f.t==="num"?"decimal":null,autocomplete:"off","aria-label":al,value:v??""});i.addEventListener("input",()=>a.set(k,i.value));return i}
+  if(f.t==="area"){const i=h("textarea",{id,rows:"3","aria-label":al});i.value=v??"";i.addEventListener("input",()=>a.set(k,i.value));return i}
+  if(f.t==="date"){const i=h("input",{id,type:"date",value:v??""});i.addEventListener("change",()=>a.set(k,i.value));return i}
+  if(f.t==="time"){const i=h("input",{id,type:"time",value:v??""});i.addEventListener("change",()=>a.set(k,i.value));const b=h("button",{class:"btn sm",type:"button"},"Ahora");b.addEventListener("click",()=>{i.value=hhmm(new Date());a.set(k,i.value)});return h("div",{class:"row2"},i,b)}
+  if(f.t==="count"){const i=h("input",{id,type:"text",inputmode:"numeric",autocomplete:"off","aria-label":al,value:v??""});const st=d=>{const n=Math.max(0,(parseInt(i.value,10)||0)+d);i.value=String(n);a.set(k,i.value)};i.addEventListener("input",()=>a.set(k,i.value));
+    const m=h("button",{class:"btn stp",type:"button","aria-label":"Restar uno"},"−"),p=h("button",{class:"btn stp",type:"button","aria-label":"Sumar uno"},"+");m.addEventListener("click",()=>st(-1));p.addEventListener("click",()=>st(1));return h("div",{class:"row2 counter"},m,i,p)}
+  if(f.t==="choice")return chips(f.o,x=>a.get(k)===x,x=>a.set(k,a.get(k)===x?undefined:x));
+  if(f.t==="multi")return chips(f.o,x=>(a.get(k)||[]).includes(x),x=>{const cur=(a.get(k)||[]).slice(),ix=cur.indexOf(x);if(ix>=0)cur.splice(ix,1);else cur.push(x);a.set(k,cur)});
+  if(f.t==="coord"){const ll=h("input",{id:id+"l",type:"text",autocomplete:"off",placeholder:"Ej.: 18.4100, -69.4300",value:a.get(k+"_ll")??""}),
+      e=h("input",{id:id+"e",type:"text",inputmode:"numeric",autocomplete:"off",value:a.get(k+"_e")??""}),n=h("input",{id:id+"n",type:"text",inputmode:"numeric",autocomplete:"off",value:a.get(k+"_n")??""}),msg=h("div",{class:"hint ll"}),slot=h("div",{class:"ll",hidden:true}),
+      gb=h("button",{class:"btn pri",type:"button"},a.get(k+"_acc")?"Volver a tomar con GPS":"Usar GPS");
+    const note=()=>{const ac=a.get(k+"_acc");msg.textContent=ac?"Tomado con GPS: precisión ± "+cm(ac)+" m, promedio de "+(a.get(k+"_nr")||"?")+" lecturas"+(a.get(k+"_t")?", a las "+a.get(k+"_t"):"")+".":""};
+    const conv=()=>{if(!ll.value.trim())return;const p=parseLL(ll.value);if(!p){msg.textContent="No pude leer esas coordenadas. Escríbelas como «latitud, longitud».";return false}const u=toUTM(p.lat,p.lon);e.value=u.e;n.value=u.n;a.set(k+"_e",String(u.e));a.set(k+"_n",String(u.n));if(u.zone!==19)msg.textContent="Ojo: cae en la zona UTM "+u.zone+", no en la 19.";return true};
+    e.addEventListener("input",()=>a.set(k+"_e",e.value));n.addEventListener("input",()=>a.set(k+"_n",n.value));
+    ll.addEventListener("input",()=>{a.set(k+"_ll",ll.value);a.set(k+"_acc",undefined);a.set(k+"_nr",undefined);a.set(k+"_t",undefined)});
+    ll.addEventListener("change",()=>{msg.textContent="";if(conv())msg.textContent=msg.textContent||"Convertido a UTM 19 N."});
+    gb.addEventListener("click",()=>{gb.hidden=true;slot.hidden=false;slot.replaceChildren(gpsPanel(r=>{ll.value=r.lat.toFixed(6)+", "+r.lon.toFixed(6);a.set(k+"_ll",ll.value);a.set(k+"_acc",String(Math.round(r.acc*10)/10));a.set(k+"_nr",String(r.n));a.set(k+"_t",hhmm(new Date()));conv();note();slot.hidden=true;slot.replaceChildren();gb.hidden=false;gb.textContent="Volver a tomar con GPS";if(k==="t_start")loadWeather(false)},()=>{slot.hidden=true;slot.replaceChildren();gb.hidden=false}))});
+    note();
+    return h("div",{class:"coord"},h("div",{class:"ll"},gb),slot,h("div",{class:"ll"},h("label",{for:id+"l"},"Latitud, longitud"),ll),h("div",null,h("label",{for:id+"e"},"Este (E), m"),e),h("div",null,h("label",{for:id+"n"},"Norte (N), m"),n),msg)}
+  return h("div")}
+function field(a,f,key){const k=key||f.k,id="f"+(++uid),grp=f.t==="choice"||f.t==="multi"||f.t==="coord",w=h("div",{class:"f"+(f.wide?" wide":"")});
+  const lab=h(grp?"span":"label",{class:"lab",for:grp?null:id},f.l);if(f.u)lab.append(h("span",{class:"unit"}," ("+f.u+")"));
+  w.append(lab,control(a,f,k,id));if(f.h)w.append(h("div",{class:"hint"},f.h));return w}
+const vis=f=>!f.only||!unit()||f.only===unit();
+function card(title,note,...kids){const c=h("section",{class:"card"},h("h2",null,title));if(note)c.append(h("p",{class:"note"},note));kids.forEach(k=>k&&c.append(k));return c}
+
+/* ---------- views ---------- */
+function resSteps(){return RES.filter(vis)}
+function steps(){return VIEW==="general"?GENERAL:resSteps()}
+function viewGeneral(){const g=GENERAL[STEP.general],a=acc("general"),form=h("div",{class:"form"});g.fields.forEach(f=>form.append(field(a,f)));return[card(g.title,g.note,g.id==="clima"?weatherInfo():null,form)]}
+function quadDone(q){const d=part("residuos").d;return Object.keys(d).some(k=>k.startsWith("q"+q+"_")||k.startsWith("c_q"+q+"_"))}
+function quadPicker(){const box=chips(["1","2","3"].map(q=>[q,"Cuadrante "+q]),x=>Q===x,x=>{Q=x;render(true)},"seg");[...box.children].forEach((b,i)=>b.prepend(h("span",{class:"dot"+(quadDone(String(i+1))?" on":"")})));return box}
+function catTable(a,keyOf,imp,withNotes,totId){const box=h("div",{class:"cats"});
+  box.append(h("div",{class:"cat head"+(imp?"":" one")},h("div",null,"Categoría"),h("div",null,"Conteo (ítems)"),imp?h("div",null,"Peso (kg)"):null));
+  CATS.forEach(([c,l])=>{const row=h("div",{class:"cat"+(imp?"":" one")},h("div",{class:"cn"},l),control(a,{l:"Conteo de "+l,t:"count"},keyOf(c)+"_n","f"+(++uid),true));
+    if(imp){const w=control(a,{l:"Peso de "+l,u:"kg",t:"num"},keyOf(c)+"_w","f"+(++uid),true);w.placeholder="kg";row.append(w)}
+    if(withNotes){const n=control(a,{l:"Notas de "+l,t:"text"},keyOf(c)+"_note","f"+(++uid),true);n.placeholder="Notas de "+l+" (opcional)";n.classList.add("nt");row.append(n)}
+    box.append(row)});
+  box.append(h("div",{class:"cat tot one"},h("div",null,"TOTAL"),h("div",{id:totId})));return box}
+function viewResiduos(){const a=acc("residuos"),imp=unit()!=="Control",ctl=unit()!=="Impact",st=resSteps()[STEP.residuos]||resSteps()[0];
+  if(st.id==="a"){const form=h("div",{class:"form"},field(a,{k:"belt_cover",l:"Cobertura de macrorresiduos en el transecto",t:"choice",o:COVER,wide:1}));
+    if(ctl)form.append(field(a,{k:"belt_count",l:"Conteo de macrorresiduos (sitios Control)",t:"count",wide:1}));
+    return[card("A. Transecto",(imp&&!ctl?"Estima la cobertura al 25 % más cercano, sin contar los tres cuadrantes grandes. Luego retira todos los macrorresiduos y regístralos por categoría en el paso D.":"Estima la cobertura al 25 % más cercano y cuenta los macrorresiduos (> 5 cm), sin contar los tres cuadrantes grandes.")+(unit()?"":" Marca la unidad experimental (Impact o Control) en General para ver solo lo que aplica."),form)]}
+  if(st.id==="b"){const form=h("div",{class:"form"});QUAD.filter(vis).forEach(f=>form.append(field(a,f,"q"+Q+"_"+f.k)));
+    return[card("B. Cuadrantes: cobertura, mesorresiduos y fotos","Elige el cuadrante y llena sus casillas. El punto verde indica que ya tiene datos. "+PHOTO,quadPicker(),form)]}
+  if(st.id==="c")return[card("C. Cuadrante grande: macrorresiduos por categoría",imp?"Cuenta y pesa por categoría en cada cuadrante grande.":"Cuenta los ítems en superficie por categoría, sin retirarlos.",quadPicker(),catTable(a,c=>"c_q"+Q+"_"+c,imp,false,"tot-c"),h("p",{class:"msg",id:"tot-all"}))];
+  return[card("D. Transecto: residuos retirados por categoría","Solo sitios Impact: todo lo retirado del transecto, sin los cuadrantes.",catTable(a,c=>"d_"+c,true,true,"tot-d"))]}
+function navRow(){const s=steps(),i=STEP[VIEW],prev=h("button",{class:"btn",type:"button"},"← Anterior"),next=h("button",{class:"btn pri",type:"button"},"Siguiente →"),last=i>=s.length-1;
+  if(i<=0&&VIEW==="general")prev.disabled=true;
+  if(last&&VIEW==="residuos")next.textContent="Revisar y guardar copias";else if(last)next.textContent="Pasar a Residuos →";
+  prev.addEventListener("click",()=>{if(i>0){STEP[VIEW]=i-1;go(VIEW)}else{STEP.general=GENERAL.length-1;go("general")}});
+  next.addEventListener("click",()=>{if(!last){STEP[VIEW]=i+1;go(VIEW)}else if(VIEW==="general"){STEP.residuos=0;go("residuos")}else go("copias")});
+  return h("div",{class:"navrow"},prev,next)}
+
+/* ---------- completeness ---------- */
+function missStep(view,st){const out=[];
+  if(view==="general"){const g=part("general").d;st.fields.forEach(f=>{if(f.opt)return;if(f.t==="coord"){if(empty(g[f.k+"_e"])||empty(g[f.k+"_n"]))out.push({k:f.k+"_e",k2:f.k+"_n",l:f.l,text:1})}else if(empty(g[f.k]))out.push({k:f.k,l:f.l,text:f.t==="text"||f.t==="area"||f.t==="num"})});return out}
+  const d=part("residuos").d,imp=unit()!=="Control",ctl=unit()!=="Impact",ck=(k,l,text)=>{if(empty(d[k]))out.push({k,l,text})};
+  if(st.id==="a"){ck("belt_cover","Cobertura del transecto");if(ctl)ck("belt_count","Conteo del transecto",1)}
+  else if(st.id==="b")["1","2","3"].forEach(q=>QUAD.filter(vis).forEach(f=>ck("q"+q+"_"+f.k,"Cuadrante "+q+": "+f.l,f.t!=="choice")));
+  else if(st.id==="c")["1","2","3"].forEach(q=>CATS.forEach(([c,l])=>{ck("c_q"+q+"_"+c+"_n","Cuadrante "+q+": conteo de "+l,1);if(imp)ck("c_q"+q+"_"+c+"_w","Cuadrante "+q+": peso de "+l,1)}));
+  else CATS.forEach(([c,l])=>{ck("d_"+c+"_n","Transecto: conteo de "+l,1);ck("d_"+c+"_w","Transecto: peso de "+l,1)});
+  return out}
+function missView(view){return(view==="general"?GENERAL:resSteps()).flatMap(s=>missStep(view,s))}
+function setBadge(el,n){if(!el)return;el.textContent=n?String(n):"✓";el.className="badge"+(n?"":" done")}
+function badges(){if(!SID)return;document.querySelectorAll(".tab[data-v]").forEach(b=>setBadge(b.querySelector(".badge"),missView(b.dataset.v).length));
+  if(VIEW==="general"||VIEW==="residuos"){const s=steps();document.querySelectorAll(".stepb").forEach((b,i)=>{if(s[i])setBadge(b.querySelector(".badge"),missStep(VIEW,s[i]).length)})}
+  document.querySelectorAll(".seg .chip").forEach((b,i)=>{const d=b.querySelector(".dot");if(d)d.className="dot"+(quadDone(String(i+1))?" on":"")})}
+function totals(){const d=part("residuos").d,imp=unit()!=="Control",sum=ks=>ks.reduce((s,k)=>s+(parseFloat(String(d[k]??"").replace(",","."))||0),0),fmt=(n,w)=>n+" ítems"+(imp?" · "+cm(w.toFixed(2))+" kg":"");
+  const q=x=>[sum(CATS.map(c=>"c_q"+x+"_"+c[0]+"_n")),sum(CATS.map(c=>"c_q"+x+"_"+c[0]+"_w"))];
+  let el=$("tot-c");if(el)el.textContent=fmt(...q(Q));
+  el=$("tot-all");if(el)el.textContent="Totales: "+["1","2","3"].map(x=>"cuadrante "+x+": "+fmt(...q(x))).join(" · ");
+  el=$("tot-d");if(el)el.textContent=fmt(sum(CATS.map(c=>"d_"+c[0]+"_n")),sum(CATS.map(c=>"d_"+c[0]+"_w")))}
+function afterChange(){if(!SID)return;totals();badges();const g=part("general").d;$("sub").textContent=(g.site||SID)+" · "+(g.date||"sin fecha")+(g.unit?" · "+g.unit:"");const idx=lsGet("idx")||{};idx[SID]=indexBody();lsSet("idx",idx)}
+
+/* ---------- copies ---------- */
+function csvRows(){const rows=[["Sección","Campo","Clave","Valor"]],g=part("general").d,d=part("residuos").d,val=v=>Array.isArray(v)?v.join(" | "):v==null?"":String(v);
+  GENERAL.forEach(gr=>gr.fields.forEach(f=>{if(f.t==="coord"){rows.push([gr.title,f.l+": Este",f.k+"_e",val(g[f.k+"_e"])],[gr.title,f.l+": Norte",f.k+"_n",val(g[f.k+"_n"])],[gr.title,f.l+": lat, lon",f.k+"_ll",val(g[f.k+"_ll"])],[gr.title,f.l+": precisión GPS (m)",f.k+"_acc",val(g[f.k+"_acc"])],[gr.title,f.l+": lecturas promediadas",f.k+"_nr",val(g[f.k+"_nr"])])}else rows.push([gr.title,f.l+(f.u?" ("+f.u+")":""),f.k,val(g[f.k])])}));
+  rows.push(["Clima y marea","Origen de los datos de clima","wx_src",val(g.wx_src)]);
+  rows.push(["Residuos A","Cobertura del transecto (%)","belt_cover",val(d.belt_cover)],["Residuos A","Conteo del transecto","belt_count",val(d.belt_count)]);
+  ["1","2","3"].forEach(q=>QUAD.forEach(f=>rows.push(["Residuos B","Cuadrante "+q+": "+f.l,"q"+q+"_"+f.k,val(d["q"+q+"_"+f.k])])));
+  ["1","2","3"].forEach(q=>CATS.forEach(([c,l])=>rows.push(["Residuos C","Cuadrante "+q+": "+l+", conteo","c_q"+q+"_"+c+"_n",val(d["c_q"+q+"_"+c+"_n"])],["Residuos C","Cuadrante "+q+": "+l+", peso (kg)","c_q"+q+"_"+c+"_w",val(d["c_q"+q+"_"+c+"_w"])])));
+  CATS.forEach(([c,l])=>rows.push(["Residuos D","Transecto: "+l+", conteo","d_"+c+"_n",val(d["d_"+c+"_n"])],["Residuos D","Transecto: "+l+", peso (kg)","d_"+c+"_w",val(d["d_"+c+"_w"])],["Residuos D","Transecto: "+l+", notas","d_"+c+"_note",val(d["d_"+c+"_note"])]));
+  return rows}
+function toCSV(){return"\ufeff"+csvRows().map(r=>r.map(c=>{let s=String(c);if(/^[=+@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'}).join(",")).join("\r\n")}
+function fileName(){return"hoja_"+SID+"_"+hhmm(new Date()).replace(":","h")+".csv"}
+function download(msg){const u=URL.createObjectURL(new Blob([toCSV()],{type:"text/csv"})),a=h("a",{href:u,download:fileName()});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);msg.textContent="Archivo descargado en la tablet (carpeta Descargas)."}
+async function share(msg){const f=new File([toCSV()],fileName(),{type:"text/csv"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Hoja de campo "+SID});lsSet("shared:"+SID,Date.now());msg.textContent="Enviado. Si elegiste Drive, revisa que la subida termine."}catch(e){msg.textContent=e&&e.name==="AbortError"?"Envío cancelado.":"No se pudo compartir; usa «Descargar archivo»."}}
+  else{download(msg)}}
+function viewCopias(){const out=[],msg=h("p",{class:"msg"}),sh=h("button",{class:"btn pri",type:"button"},"Enviar copia a Drive / compartir"),dl=h("button",{class:"btn",type:"button"},"Descargar archivo (.csv)");
+  sh.addEventListener("click",()=>share(msg));dl.addEventListener("click",()=>download(msg));
+  const last=lsGet("shared:"+SID);
+  out.push(card("Guardado y copias","Cada cambio se guarda al instante en esta tablet y funciona sin internet. Para sacar una copia, toca «Enviar copia a Drive»: se abre el menú de Android; elige Drive y la carpeta. El archivo es una tabla con todo lo llenado hasta ese momento."+(last?" Última copia enviada desde esta tablet: "+new Date(last).toLocaleString("es-DO",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"})+".":" Todavía no has enviado ninguna copia de esta salida."),h("div",{class:"acts"},sh,dl),msg));
+  [["general","General"],["residuos","Residuos"]].forEach(([v,l])=>{const m=missView(v),c=card("Revisión de "+l,m.length?m.length+" casillas vacías. La hoja pide no dejar nada en blanco: escribe NA, Not Observed o Equipment Failure.":"Completa: no quedan casillas vacías.");
+    if(m.length){const ul=h("ul",{class:"miss"});m.slice(0,10).forEach(x=>ul.append(h("li",null,x.l)));if(m.length>10)ul.append(h("li",null,"… y "+(m.length-10)+" más"));c.append(ul);
+      const goB=h("button",{class:"btn sm",type:"button"},"Ir a "+l);goB.addEventListener("click",()=>go(v));const acts=h("div",{class:"acts"},goB),tx=m.filter(x=>x.text);
+      if(tx.length){const lab="Poner NA en "+tx.length+" casillas de texto",na=h("button",{class:"btn sm",type:"button"},lab);armed(na,lab,()=>{const d=part(v).d;tx.forEach(x=>{if(empty(d[x.k]))d[x.k]="NA";if(x.k2&&empty(d[x.k2]))d[x.k2]="NA"});touch(v);render()});acts.append(na)}
+      c.append(acts)}
+    out.push(c)});
+  const del=h("button",{class:"btn sm danger",type:"button"},"Borrar esta salida de la tablet");armed(del,"Borrar esta salida de la tablet",()=>{const sid=SID;lsKeys("p:"+sid+":").forEach(lsDel);const idx=lsGet("idx")||{};delete idx[sid];lsSet("idx",idx);lsDel("shared:"+sid);SID=null;parts={};goHome()});
+  out.push(card("Borrar","Solo después de confirmar que la copia llegó a Drive. No se puede deshacer.",h("div",{class:"acts"},del)));
+  return out}
+
+/* ---------- navigation ---------- */
+function drawNav(){const t=$("tabs"),s=$("steps");t.replaceChildren();s.replaceChildren();
+  [["general","General"],["residuos","Residuos"]].forEach(([v,l])=>{const b=h("button",{class:"tab",type:"button","data-v":v,"aria-current":v===VIEW?"true":"false"},l,h("span",{class:"badge"},""));b.addEventListener("click",()=>go(v));t.append(b)});
+  const form=VIEW==="general"||VIEW==="residuos";s.hidden=!form;
+  if(form)steps().forEach((st,i)=>{const b=h("button",{class:"stepb",type:"button","aria-current":i===STEP[VIEW]?"true":"false"},VIEW==="general"?(i+1)+" · "+st.short:st.short,h("span",{class:"badge"},""));b.addEventListener("click",()=>{STEP[VIEW]=i;go(VIEW)});s.append(b)})}
+function render(keepScroll){if(!SID)return;const y=window.scrollY;if(gpsStop)gpsStop();if(VIEW==="residuos"&&STEP.residuos>=resSteps().length)STEP.residuos=0;drawNav();
+  const body=VIEW==="general"?viewGeneral():VIEW==="residuos"?viewResiduos():viewCopias();if(VIEW!=="copias")body.push(navRow());
+  $("main").replaceChildren(...body);totals();badges();window.scrollTo(0,keepScroll===false?0:y);
+  const cur=document.querySelector('.stepb[aria-current="true"]'),bar=$("steps");if(cur&&bar&&bar.scrollTo)bar.scrollTo({left:Math.max(0,cur.offsetLeft-bar.offsetLeft-40)})}
+function go(v){VIEW=v;render(false)}
+function openSalida(sid,seed){
+  SID=sid;parts={};STEP={general:0,residuos:0};Q="1";wxMsg="";lastSave=0;
+  lsKeys("p:"+sid+":").forEach(k=>{const v=lsGet(k);if(v&&v.d)parts[k.slice(("p:"+sid+":").length)]=v});
+  if(seed&&!parts.general){parts.general={d:seed,t:Date.now()};saveNow("general")}
+  lsSet("last",sid);$("tabs").hidden=false;$("home-btn").hidden=false;$("copy-btn").hidden=false;
+  go("general");afterChange();pill();if(!part("general").d.wx_src)loadWeather(false)}
+function goHome(){if(gpsStop)gpsStop();if(SID)Object.keys(parts).forEach(saveNow);
+  SID=null;VIEW="home";lsSet("last",null);$("tabs").hidden=true;$("steps").hidden=true;$("home-btn").hidden=true;$("copy-btn").hidden=true;$("sub").textContent="Monitoreo costero INTEC – The Ocean Cleanup";renderHome();pill()}
+function renderHome(){const all=lsGet("idx")||{},ids=Object.keys(all).sort((a,b)=>String(all[b].date||"").localeCompare(String(all[a].date||"")));
+  const list=h("ul",{class:"list"});
+  ids.forEach(id=>{const x=all[id],b=h("button",{class:"salida",type:"button"},h("span",null,x.name||id,h("small",null,(x.date||"sin fecha")+(x.unit?" · "+x.unit:"")+(x.city?" · "+x.city:""))),h("span",{"aria-hidden":"true"},"›"));b.addEventListener("click",()=>openSalida(id));list.append(h("li",null,b))});
+  const sel=h("select",{id:"new-site"});Object.entries(SITES).forEach(([k,v])=>sel.append(h("option",{value:k},v[0]+" ("+v[2]+")")));sel.append(h("option",{value:"otro"},"Otro sitio…"));
+  const other=h("input",{id:"new-name",type:"text",autocomplete:"off"}),ow=h("div",{class:"f wide",hidden:true},h("label",{class:"lab",for:"new-name"},"Nombre del sitio"),other);
+  const date=h("input",{id:"new-date",type:"date",value:todayRD()}),msg=h("p",{class:"msg"}),goB=h("button",{class:"btn pri",type:"button"},"Crear y abrir");
+  sel.addEventListener("change",()=>{ow.hidden=sel.value!=="otro"});
+  goB.addEventListener("click",()=>{if(!date.value){msg.textContent="Elige la fecha de la salida.";return}let code=sel.value,name,city="",un="";
+    if(code==="otro"){name=other.value.trim();if(!name){msg.textContent="Escribe el nombre del sitio.";return}code=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24)||"sitio"}
+    else{name=SITES[code][0]+" ("+code[0].toUpperCase()+code.slice(1)+")";city=SITES[code][1];un=SITES[code][2]}
+    const seed={site:name,date:date.value,utm_zone:"19 N"};if(city)seed.city=city;if(un)seed.unit=un;openSalida(code+"_"+date.value,seed)});
+  $("main").replaceChildren(
+    card("Nueva salida","Elige la playa y la fecha. Al abrirla se carga el clima de ese momento y puedes tomar las coordenadas con el GPS.",h("div",{class:"form"},h("div",{class:"f"},h("label",{class:"lab",for:"new-site"},"Playa"),sel),h("div",{class:"f"},h("label",{class:"lab",for:"new-date"},"Fecha"),date),ow),h("div",{class:"acts"},goB),msg),
+    card("Salidas en esta tablet",ids.length?"Toca una salida para seguir llenándola.":"Todavía no hay salidas. Cuando crees la primera, quedará guardada en esta tablet y aparecerá aquí.",ids.length?list:null))}
+
+/* ---------- boot ---------- */
+$("home-btn").addEventListener("click",goHome);
+$("copy-btn").addEventListener("click",()=>go("copias"));
+window.addEventListener("online",()=>{pill();if(SID&&!part("general").d.wx_src)loadWeather(false)});
+window.addEventListener("offline",pill);
+const flushAll=()=>{if(SID)Object.keys(parts).forEach(n=>{clearTimeout(saveT[n]);saveNow(n)})};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushAll()});
+window.addEventListener("pagehide",flushAll);
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+const last=lsGet("last");
+if(last&&lsKeys("p:"+last+":").length)openSalida(last);else renderHome();
+pill();
+</script>
+</body>
+</html>
