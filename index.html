@@ -21,7 +21,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:17px/1.45 var(--f-body);margin:0}
-.top{position:sticky;top:0;z-index:9;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.top{position:sticky;top:0;z-index:9;background:var(--surface);border-bottom:1px solid var(--line)}
 .in{max-width:800px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-block:10px}
 .bar h1{font:600 19px/1.2 var(--f-display);margin:0;flex:1 1 220px;min-width:0}
@@ -92,9 +92,22 @@ input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-vis
 .salida small{display:block;font:400 13px var(--f-mono);color:var(--muted);margin-top:2px}
 .miss{margin:8px 0 0;padding-left:20px;font-size:15px;color:var(--muted)}
 .msg{font-size:15px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.band{background:#FFFFFF;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.band-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:8px}
+.band img{display:block;width:auto}
+.logo-intec{height:46px}.logo-toc{height:20px;max-width:58%;object-fit:contain}
+.hero h2{font-size:26px}
+.hero .when{font:500 15px var(--f-mono);color:var(--muted);margin:0 0 12px}
+.hero .wx{font-size:17px;margin:0 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tag{font:500 13px var(--f-body);padding:5px 10px;border-radius:999px;background:var(--chip)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.salida .tag{flex:none}
+a{color:var(--accent)}
 </style>
 </head>
 <body>
+<div class="band"><div class="in band-in"><img class="logo-intec" src="./logo-intec.svg" alt="INTEC, Instituto Tecnológico de Santo Domingo" width="400" height="200"><img class="logo-toc" src="./logo-toc.png" alt="The Ocean Cleanup" width="1940" height="162"></div></div>
 <div class="top">
   <div class="in bar">
     <h1>Hoja de campo<small id="sub">Monitoreo costero INTEC – The Ocean Cleanup</small></h1>
@@ -143,23 +156,32 @@ function parseLL(s){s=String(s||"").trim();if(!s)return null;let lat,lon;
   if(Math.abs(lat)>90||Math.abs(lon)>180)return null;return{lat,lon}}
 
 /* ---------- catalogue ---------- */
-const SITES={plt:["Playa de la Tortuga","Santo Domingo, Distrito Nacional","Impact",18.45,-69.915],par:["Sitio Los Patos – Paraíso","Paraíso, Barahona","Impact",17.952329,-71.186012],car:["Playa Caracoles","Azua","Control",18.35,-70.60],jud:["Playa Juan Dolio","San Pedro de Macorís","Control",18.41,-69.43],sac:["Playa San Cristóbal","San Cristóbal","Impact",18.29,-70.12]};
+/* name, city, site type, lat, lon, Label Maker site code, Drive folder name */
+const SITES={plt:["Playa de la Tortuga","Santo Domingo, Distrito Nacional","Impact",18.45,-69.915,"Plt","Playa de la Tortuga"],par:["Sitio Los Patos – Paraíso","Paraíso, Barahona","Impact",17.952329,-71.186012,"Par","Paraíso (Los Patos)"],car:["Playa Caracoles","Azua","Control",18.35,-70.60,"Car","Caracoles"],jud:["Playa Juan Dolio","San Pedro de Macorís","Control",18.41,-69.43,"Jud","Juan Dolio"],sac:["Playa San Cristóbal","San Cristóbal","Impact",18.29,-70.12,"Sac","San Cristóbal"]};
+/* Per-tablet configuration (team names and the Drive connection) is pasted once on each tablet and kept on the device; it is not part of this public code. */
+function readCfg(code){try{const o=JSON.parse(decodeURIComponent(escape(atob(String(code).trim().replace(/-/g,"+").replace(/_/g,"/")))));return o&&typeof o==="object"?o:null}catch(e){return null}}
+(function(){const m=location.hash.match(/^#cfg=([A-Za-z0-9_\-+/=]+)$/);if(m){const o=readCfg(m[1]);if(o)lsSet("cfg",o);try{history.replaceState(null,"",location.pathname)}catch(e){}}})();
+const CFG=lsGet("cfg")||{};
+const TECHS=(Array.isArray(CFG.t)?CFG.t:[]).map(x=>[String(x),String(x)]);
+const GAS_URL=typeof CFG.u==="string"?CFG.u:"",GAS_KEY=typeof CFG.k==="string"?CFG.k:"";
+/* Label Maker v3: date_City_Site_SiteType_Ecosystem (+ _SamplingUnit_DataType_Item_Serial for each photo or video) */
+function makeCode(date,siteCode,unit){return date.replace(/-/g,"")+"_Sad_"+siteCode+"_"+(unit==="Control"?"Con":"Imp")+"_San"}
 const CATS=[["PET","PET"],["Hard","Plástico duro"],["Soft","Plástico blando"],["Foam","Espuma plástica"],["NonPlastic","No plástico"],["Textile","Ropa / textiles"]];
 const DIR8=["N","NE","E","SE","S","SW","W","NW"].map(x=>[x,x]);
 const YN=[["Y","Sí"],["N","No"]], COVER=["0","25","50","75","100"].map(x=>[x,x+" %"]);
-const PHOTO="Formato del ID: AAAAMMDD_Ciudad_Sitio_Ecosistema_Unidad_TipoDato_Residuo_N.º";
+const PHOTO="El ID sigue la etiquetadora: código de la salida + unidad (LQ1, SQ1…) + QUA_Pho + n.º de serie.";
 const WX=["weather","cloud","rain_recent","air_temp","wind_dir","wind_speed","wave_dir","wave_h","tide_stage","tide_h","tidal_range"];
 const GENERAL=[
  {id:"datos",short:"Datos",title:"Datos de la salida",fields:[
   {k:"city",l:"Ciudad",t:"text"},{k:"site",l:"Sitio (código acordado)",t:"text"},
   {k:"date",l:"Fecha",t:"date"},{k:"unit",l:"Unidad experimental",t:"choice",o:[["Impact","Impact"],["Control","Control"]],h:"En Impact se retiran los residuos; en Control no se retira nada."},
   {k:"event",l:"Evento de monitoreo",t:"choice",wide:1,o:[["Baseline 1","Línea base 1"],["Baseline 2","Línea base 2"],["Monitoring","Monitoreo n.º"]]},{k:"event_no",l:"N.º de monitoreo (si aplica)",t:"num",opt:1},
-  {k:"surveyors",l:"Nombres del equipo",t:"text",wide:1},
+  {k:"tech",l:"Técnico que llena la hoja",t:TECHS.length?"choice":"text",wide:1,o:TECHS},{k:"surveyors",l:"Equipo presente en la playa",t:TECHS.length?"multi":"text",wide:1,o:TECHS},{k:"surveyors_other",l:"Otras personas del equipo",t:"text",opt:1,wide:1},
   {k:"start",l:"Inicio del levantamiento",t:"time",h:"Al marcar la hora de inicio se carga el clima de ese momento."},{k:"end",l:"Fin del levantamiento",t:"time"},
   {k:"fauna_start",l:"Inicio del censo de fauna (20 min)",t:"time"},{k:"fauna_end",l:"Fin del censo de fauna",t:"time"},
   {k:"site_desc",l:"Descripción del sitio (ubicación, tipo)",t:"area",wide:1}]},
  {id:"transecto",short:"Transecto",title:"Playa y transecto",note:"Coordenadas en UTM (WGS 84). Párate en el punto y toca «Usar GPS»: verás la precisión en vivo y el punto se captura solo cuando deja de mejorar.",fields:[
-  {k:"utm_zone",l:"Zona UTM / hemisferio",t:"text"},{k:"folder_id",l:"ID de la carpeta de fotos y videos",t:"text"},
+  {k:"utm_zone",l:"Zona UTM / hemisferio",t:"text"},{k:"folder_id",l:"ID de la carpeta de fotos y videos",t:"text",h:"Es el nombre de la carpeta de esta salida en Drive."},
   {k:"t_start",l:"Inicio del transecto",t:"coord",wide:1},{k:"t_end",l:"Fin del transecto",t:"coord",wide:1},
   {k:"beach_len",l:"Largo de la playa",u:"m",t:"num"},{k:"beach_wid",l:"Ancho de la playa",u:"m",t:"num"},
   {k:"t_len",l:"Largo del transecto",u:"m; el ancho es fijo, 5 m",t:"num"},{k:"dist_water",l:"Distancia del transecto a la orilla",u:"m",t:"num"},
@@ -192,21 +214,63 @@ const RES=[{id:"a",short:"A · Transecto"},{id:"b",short:"B · Cuadrantes"},{id:
 
 /* ---------- state and storage (everything lives on this device) ---------- */
 let SID=null,parts={},VIEW="home",STEP={general:0,residuos:0},Q="1",lastSave=0,wxBusy=false,wxMsg="",gpsStop=null;
+let syncBusy=false,syncFail=0,syncT=null,syncErr="";const docTimer={};
 const saveT={};
 function part(name){return parts[name]||(parts[name]={d:{},t:0})}
 function unit(){return part("general").d.unit||""}
 function saveNow(name){if(SID&&parts[name]){if(lsSet("p:"+SID+":"+name,parts[name])){lastSave=Date.now()}pill()}}
 function saveLocal(name){clearTimeout(saveT[name]);saveT[name]=setTimeout(()=>saveNow(name),200)}
-function touch(name){part(name).t=Date.now();saveLocal(name);clearTimeout(touch.t);touch.t=setTimeout(afterChange,300)}
+function touch(name){part(name).t=Date.now();saveLocal(name);if(SID)markDirty(SID);clearTimeout(touch.t);touch.t=setTimeout(afterChange,300)}
 let wxT=null;
 function acc(name){return{get:k=>part(name).d[k],set(k,v){const d=part(name).d;if(empty(v))delete d[k];else d[k]=v;touch(name);
   if(name==="general"&&(k==="start"||k==="date")){clearTimeout(wxT);wxT=setTimeout(()=>loadWeather(false),900)}}}}
-function indexBody(){const g=part("general").d;return{name:g.site||"",city:g.city||"",date:g.date||"",unit:g.unit||""}}
-function pill(){const el=$("pill");let txt,cls="ok";
+function indexBody(){const g=part("general").d;return{name:g.site||"",city:g.city||"",date:g.date||"",unit:g.unit||"",tech:g.tech||""}}
+function pill(){const el=$("pill"),q=Qget(),nq=Object.keys(q).length,on=navigator.onLine!==false,drive=GAS_URL.startsWith("https");let txt,cls="ok";
   if(!localOK){txt="No se pudo guardar en la tablet";cls="bad"}
-  else if(!SID){txt=navigator.onLine===false?"Sin internet":"Listo";cls=navigator.onLine===false?"warn":""}
-  else{txt=(lastSave?"Guardado en la tablet · "+hhmm(new Date(lastSave)):"Guardado en la tablet")+(navigator.onLine===false?" · sin internet":"")}
+  else if(!SID){txt=!on?"Sin internet":nq&&drive?"Subiendo a Drive…":"Listo";cls=!on||(nq&&drive)?"warn":""}
+  else{txt="Tablet ✓";const l=lsGet("links:"+SID);
+    if(drive&&q[SID]){txt+=!on?" · sin internet, Drive pendiente":syncBusy?" · subiendo a Drive…":" · Drive pendiente";cls="warn"}
+    else if(drive&&l&&l.t)txt+=" · Drive ✓ "+hhmm(new Date(l.t));
+    else if(lastSave)txt+=" "+hhmm(new Date(lastSave))}
   el.textContent=txt;el.className="pill"+(cls?" "+cls:"")}
+
+/* ---------- automatic copy to Drive (queue survives closing the app and losing signal) ---------- */
+function Qget(){return lsGet("q")||{}}
+function markDirty(sid,doc){const q=Qget();q[sid]={t:Date.now(),doc:!!(doc||(q[sid]&&q[sid].doc))};lsSet("q",q);syncSoon(6000)}
+function syncSoon(ms){clearTimeout(syncT);syncT=setTimeout(syncAll,ms)}
+function partsOf(sid){if(sid===SID)return parts;const o={},pre="p:"+sid+":";lsKeys(pre).forEach(k=>{const v=lsGet(k);if(v&&v.d)o[k.slice(pre.length)]=v});return o}
+function docMap(g,d){const m={},val=v=>Array.isArray(v)?v.join(", "):v==null?"":String(v),cbk=(k,o)=>"cb_"+k+"_"+o.replace(/[^A-Za-z0-9]+/g,"_");
+  Object.keys(g).forEach(k=>{if(typeof g[k]!=="object"||Array.isArray(g[k]))m[k]=val(g[k])});
+  GENERAL.forEach(gr=>gr.fields.forEach(f=>{if(f.t==="choice"||f.t==="multi"){const cur=Array.isArray(g[f.k])?g[f.k]:[g[f.k]];f.o.forEach(([o])=>{m[cbk(f.k,o)]=cur.includes(o)?"☒":"☐"})}}));
+  m.date=(g.date||"").replace(/-/g,"/");m.surveyors=[val(g.surveyors),g.surveyors_other].filter(Boolean).join(", ");
+  ["t_start","t_end"].forEach(k=>{m[k+"_gps"]=g[k+"_acc"]?"(GPS ±"+g[k+"_acc"]+" m)":""});
+  m.dev_agreed=g.dev_agreed?"(agreed with The Ocean Cleanup: "+(g.dev_agreed==="Y"?"Yes":"No")+")":"";
+  m.wx_note=g.wx_src?"[Weather and tide: "+g.wx_src+"]":"";
+  m.h_site=g.site||"";m.h_date=m.date;m.h_tech=g.tech||"";m.h_cb_Impact=g.unit==="Impact"?"☒":"☐";m.h_cb_Control=g.unit==="Control"?"☒":"☐";
+  Object.keys(d).forEach(k=>{m[k]=val(d[k])});
+  if(d.belt_cover)m.belt_cover=d.belt_cover+" %";["1","2","3"].forEach(q=>{if(d["q"+q+"_lq_cover"])m["q"+q+"_lq_cover"]=d["q"+q+"_lq_cover"]+" %"});
+  const num=k=>parseFloat(String(d[k]??"").replace(",","."))||0,imp=g.unit!=="Control",sum=f=>CATS.reduce((s,c)=>s+num(f(c[0])),0);
+  ["1","2","3"].forEach(q=>{m["tot_c_q"+q+"_n"]=String(sum(c=>"c_q"+q+"_"+c+"_n"));m["tot_c_q"+q+"_w"]=imp?sum(c=>"c_q"+q+"_"+c+"_w").toFixed(2):""});
+  m.tot_d_n=imp?String(sum(c=>"d_"+c+"_n")):"";m.tot_d_w=imp?sum(c=>"d_"+c+"_w").toFixed(2):"";return m}
+function payload(sid,P,makeDoc){const g=(P.general||{d:{}}).d,d=(P.residuos||{d:{}}).d,rows=csvRowsOf(g,d).slice(1);
+  const cols=[["sid","ID de la salida"],["code","Código de la carpeta"],["updated","Última modificación (hora RD)"]].concat(rows.map(r=>[r[2],r[0]+" · "+r[1]]));
+  const vals={sid,code:g.code||"",updated:new Date().toLocaleString("sv-SE",{timeZone:TZ})};rows.forEach(r=>{vals[r[2]]=r[3]});
+  return{key:GAS_KEY,sid,code:g.code||sid,beach:g.beach||g.site||sid,cols,vals,makeDoc,doc:docMap(g,d)}}
+async function syncAll(){
+  if(syncBusy||!GAS_URL.startsWith("https"))return;if(navigator.onLine===false){pill();return}
+  syncBusy=true;pill();
+  try{for(const sid of Object.keys(Qget())){const mark=Qget()[sid];if(!mark)continue;if(sid===SID)flushAll();const P=partsOf(sid);
+      if(!P.general){const q=Qget();delete q[sid];lsSet("q",q);continue}
+      const meta=lsGet("links:"+sid)||{},makeDoc=!!mark.doc||!meta.docT||Date.now()-meta.docT>120000;
+      const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload(sid,P,makeDoc)),redirect:"follow"}),j=await r.json();
+      if(!j.ok)throw new Error(j.error||"respuesta inesperada");
+      lsSet("links:"+sid,{folder:j.folderUrl,doc:j.docUrl,sheet:j.sheetUrl,t:Date.now(),docT:makeDoc&&!j.docError?Date.now():(meta.docT||0),docError:j.docError||""});
+      if(j.sheetUrl)lsSet("sheet",j.sheetUrl);
+      clearTimeout(docTimer[sid]);delete docTimer[sid];if(!makeDoc)docTimer[sid]=setTimeout(()=>markDirty(sid,true),125000);
+      const q=Qget();if(q[sid]&&q[sid].t===mark.t){delete q[sid];lsSet("q",q)}}
+    syncFail=0;syncErr="";
+  }catch(e){syncFail++;syncErr=String(e&&e.message?e.message:e)}
+  finally{syncBusy=false;pill();if(Object.keys(Qget()).length)syncSoon(syncFail?Math.min(120000,8000*2**Math.min(syncFail,4)):3000);if(!SID)homeStatus()}}
 
 /* ---------- weather and tide for the moment of the survey (Open-Meteo, straight from the tablet) ---------- */
 const D8=["N","NE","E","SE","S","SW","W","NW"],d8=a=>D8[Math.round((((a%360)+360)%360)/45)%8];
@@ -215,27 +279,29 @@ const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","di
 function wxPoint(){const g=part("general").d,p=parseLL(g.t_start_ll);if(p)return{lat:p.lat,lon:p.lon,src:"el inicio del transecto"};const s=SITES[SID.split("_")[0]];return s?{lat:s[3],lon:s[4],src:"la coordenada del sitio"}:null}
 function wxHour(){const g=part("general").d;if(g.start&&/^\d\d:/.test(g.start))return{h:+g.start.slice(0,2),why:"la hora de inicio"};if(g.date===todayRD())return{h:+hhmm(new Date()).slice(0,2),why:"la hora actual"};return{h:9,why:"las 09:00 (sin hora de inicio)"}}
 async function getJSON(url){const r=await fetch(url,{cache:"no-store"});const j=await r.json();if(!r.ok||j.error)throw new Error(j.reason||("HTTP "+r.status));return j}
+async function fetchWx(pt,date,hr){
+  const d0=new Date(date+"T12:00:00Z"),from=new Date(d0-14*864e5).toISOString().slice(0,10),q="latitude="+pt.lat.toFixed(5)+"&longitude="+pt.lon.toFixed(5)+"&timezone="+encodeURIComponent(TZ);
+  const [W,M]=await Promise.all([
+    getJSON("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&daily=precipitation_sum&start_date="+from+"&end_date="+date),
+    getJSON("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,sea_level_height_msl&cell_selection=sea&start_date="+date+"&end_date="+date)]);
+  const stamp=date+"T"+String(hr).padStart(2,"0")+":00",wi=W.hourly.time.indexOf(stamp),mi=M.hourly.time.indexOf(stamp);
+  if(wi<0||W.hourly.temperature_2m[wi]==null)throw new Error("sin dato para esa fecha y hora");
+  const w=W.hourly,m=M.hourly,v={},r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100,pr=w.precipitation[wi]||0;
+  v.weather=WXT(w.weather_code[wi])+(pr>=0.1?"; lluvia "+cm(r1(pr))+" mm en esa hora":"; sin lluvia");
+  v.cloud=String(Math.round(w.cloud_cover[wi]));v.air_temp=cm(r1(w.temperature_2m[wi]));
+  v.wind_dir=d8(w.wind_direction_10m[wi]);v.wind_speed=Math.round(w.wind_speed_10m[wi])+" (ráfagas "+Math.round(w.wind_gusts_10m[wi])+")";
+  const dy=W.daily,di=dy.time.indexOf(date),prev=[];let tot=0;for(let j=Math.max(0,di-14);j<di;j++){const p=dy.precipitation_sum[j]||0;tot+=p;if(p>=2)prev.push((+dy.time[j].slice(8,10))+" "+MES[+dy.time[j].slice(5,7)-1]+": "+cm(r1(p))+" mm")}
+  v.rain_recent=(prev.length?prev.join("; ")+". ":"Sin días de 2 mm o más. ")+"Total 14 días previos: "+cm(r1(tot))+" mm";
+  if(mi>=0&&m.wave_height[mi]!=null){v.wave_dir=d8(m.wave_direction[mi]);v.wave_h=cm(r2(m.wave_height[mi]))}
+  if(mi>=0&&m.sea_level_height_msl[mi]!=null){const sl=m.sea_level_height_msl.filter(x=>x!=null),lo=Math.min(...sl),hi=Math.max(...sl),ran=hi-lo,cur=m.sea_level_height_msl[mi],a=m.sea_level_height_msl[Math.max(0,mi-1)]??cur,b=m.sea_level_height_msl[Math.min(m.time.length-1,mi+1)]??cur,sl2=b-a;
+    v.tide_stage=Math.abs(sl2)<0.02?(cur>=hi-0.25*ran?"High":cur<=lo+0.25*ran?"Low":"Mid"):sl2>0?"Flood":"Ebb";v.tide_h=cm(r2(cur));v.tidal_range=cm(r2(ran))}
+  return v}
 async function loadWeather(manual){
   if(!SID||wxBusy)return;const g=part("general").d,pt=wxPoint(),date=g.date;
   if(!date||!pt){if(manual){wxMsg=!date?"Pon la fecha de la salida primero.":"Captura el inicio del transecto con el GPS para saber dónde consultar el clima.";redrawClima()}return}
   if(navigator.onLine===false){wxMsg="Sin internet: el clima se cargará cuando vuelva la señal.";redrawClima();return}
-  const {h:hr,why}=wxHour(),d0=new Date(date+"T12:00:00Z"),from=new Date(d0-14*864e5).toISOString().slice(0,10),q="latitude="+pt.lat.toFixed(5)+"&longitude="+pt.lon.toFixed(5)+"&timezone="+encodeURIComponent(TZ);
-  wxBusy=true;wxMsg="Consultando el clima de ese momento…";redrawClima();
-  try{
-    const [W,M]=await Promise.all([
-      getJSON("https://api.open-meteo.com/v1/forecast?"+q+"&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&daily=precipitation_sum&start_date="+from+"&end_date="+date),
-      getJSON("https://marine-api.open-meteo.com/v1/marine?"+q+"&hourly=wave_height,wave_direction,sea_level_height_msl&cell_selection=sea&start_date="+date+"&end_date="+date)]);
-    const stamp=date+"T"+String(hr).padStart(2,"0")+":00",wi=W.hourly.time.indexOf(stamp),mi=M.hourly.time.indexOf(stamp);
-    if(wi<0||W.hourly.temperature_2m[wi]==null)throw new Error("sin dato para esa fecha y hora");
-    const w=W.hourly,m=M.hourly,v={},r1=x=>Math.round(x*10)/10,r2=x=>Math.round(x*100)/100,pr=w.precipitation[wi]||0;
-    v.weather=WXT(w.weather_code[wi])+(pr>=0.1?"; lluvia "+cm(r1(pr))+" mm en esa hora":"; sin lluvia");
-    v.cloud=String(Math.round(w.cloud_cover[wi]));v.air_temp=cm(r1(w.temperature_2m[wi]));
-    v.wind_dir=d8(w.wind_direction_10m[wi]);v.wind_speed=Math.round(w.wind_speed_10m[wi])+" (ráfagas "+Math.round(w.wind_gusts_10m[wi])+")";
-    const dy=W.daily,di=dy.time.indexOf(date),prev=[];let tot=0;for(let j=Math.max(0,di-14);j<di;j++){const p=dy.precipitation_sum[j]||0;tot+=p;if(p>=2)prev.push((+dy.time[j].slice(8,10))+" "+MES[+dy.time[j].slice(5,7)-1]+": "+cm(r1(p))+" mm")}
-    v.rain_recent=(prev.length?prev.join("; ")+". ":"Sin días de 2 mm o más. ")+"Total 14 días previos: "+cm(r1(tot))+" mm";
-    if(mi>=0&&m.wave_height[mi]!=null){v.wave_dir=d8(m.wave_direction[mi]);v.wave_h=cm(r2(m.wave_height[mi]))}
-    if(mi>=0&&m.sea_level_height_msl[mi]!=null){const sl=m.sea_level_height_msl.filter(x=>x!=null),lo=Math.min(...sl),hi=Math.max(...sl),ran=hi-lo,cur=m.sea_level_height_msl[mi],a=m.sea_level_height_msl[Math.max(0,mi-1)]??cur,b=m.sea_level_height_msl[Math.min(m.time.length-1,mi+1)]??cur,sl2=b-a;
-      v.tide_stage=Math.abs(sl2)<0.02?(cur>=hi-0.25*ran?"High":cur<=lo+0.25*ran?"Low":"Mid"):sl2>0?"Flood":"Ebb";v.tide_h=cm(r2(cur));v.tidal_range=cm(r2(ran))}
+  const {h:hr}=wxHour();wxBusy=true;wxMsg="Consultando el clima de ese momento…";redrawClima();
+  try{const v=await fetchWx(pt,date,hr);
     /* overwrite only the boxes nobody edited by hand since the last automatic fill */
     const auto=g.wx_auto||{};let n=0;WX.forEach(k=>{if(v[k]==null)return;if(manual==="force"||empty(g[k])||g[k]===auto[k]){if(g[k]!==v[k])n++;g[k]=v[k]}});
     g.wx_auto=v;g.wx_src="Open-Meteo (modelo), dato de las "+String(hr).padStart(2,"0")+":00 del "+date+" en "+pt.src+"; consultado a las "+hhmm(new Date());
@@ -351,7 +417,8 @@ function totals(){const d=part("residuos").d,imp=unit()!=="Control",sum=ks=>ks.r
 function afterChange(){if(!SID)return;totals();badges();const g=part("general").d;$("sub").textContent=(g.site||SID)+" · "+(g.date||"sin fecha")+(g.unit?" · "+g.unit:"");const idx=lsGet("idx")||{};idx[SID]=indexBody();lsSet("idx",idx)}
 
 /* ---------- copies ---------- */
-function csvRows(){const rows=[["Sección","Campo","Clave","Valor"]],g=part("general").d,d=part("residuos").d,val=v=>Array.isArray(v)?v.join(" | "):v==null?"":String(v);
+function csvRows(){return csvRowsOf(part("general").d,part("residuos").d)}
+function csvRowsOf(g,d){const rows=[["Sección","Campo","Clave","Valor"]],val=v=>Array.isArray(v)?v.join(" | "):v==null?"":String(v);
   GENERAL.forEach(gr=>gr.fields.forEach(f=>{if(f.t==="coord"){rows.push([gr.title,f.l+": Este",f.k+"_e",val(g[f.k+"_e"])],[gr.title,f.l+": Norte",f.k+"_n",val(g[f.k+"_n"])],[gr.title,f.l+": lat, lon",f.k+"_ll",val(g[f.k+"_ll"])],[gr.title,f.l+": precisión GPS (m)",f.k+"_acc",val(g[f.k+"_acc"])],[gr.title,f.l+": lecturas promediadas",f.k+"_nr",val(g[f.k+"_nr"])])}else rows.push([gr.title,f.l+(f.u?" ("+f.u+")":""),f.k,val(g[f.k])])}));
   rows.push(["Clima y marea","Origen de los datos de clima","wx_src",val(g.wx_src)]);
   rows.push(["Residuos A","Cobertura del transecto (%)","belt_cover",val(d.belt_cover)],["Residuos A","Conteo del transecto","belt_count",val(d.belt_count)]);
@@ -365,18 +432,22 @@ function download(msg){const u=URL.createObjectURL(new Blob([toCSV()],{type:"tex
 async function share(msg){const f=new File([toCSV()],fileName(),{type:"text/csv"});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Hoja de campo "+SID});lsSet("shared:"+SID,Date.now());msg.textContent="Enviado. Si elegiste Drive, revisa que la subida termine."}catch(e){msg.textContent=e&&e.name==="AbortError"?"Envío cancelado.":"No se pudo compartir; usa «Descargar archivo»."}}
   else{download(msg)}}
-function viewCopias(){const out=[],msg=h("p",{class:"msg"}),sh=h("button",{class:"btn pri",type:"button"},"Enviar copia a Drive / compartir"),dl=h("button",{class:"btn",type:"button"},"Descargar archivo (.csv)");
+function viewCopias(){const out=[],msg=h("p",{class:"msg"}),drive=GAS_URL.startsWith("https"),l=lsGet("links:"+SID)||{},pend=!!Qget()[SID];
+  const up=h("button",{class:"btn pri",type:"button"},"Subir a Drive ahora"),sh=h("button",{class:"btn",type:"button"},"Compartir archivo"),dl=h("button",{class:"btn",type:"button"},"Descargar archivo (.csv)");
+  up.addEventListener("click",async()=>{if(navigator.onLine===false){msg.textContent="Sin internet: queda en cola y sube solo cuando vuelva la señal.";markDirty(SID,true);return}msg.textContent="Subiendo…";markDirty(SID,true);clearTimeout(syncT);syncFail=0;await syncAll();render();});
   sh.addEventListener("click",()=>share(msg));dl.addEventListener("click",()=>download(msg));
-  const last=lsGet("shared:"+SID);
-  out.push(card("Guardado y copias","Cada cambio se guarda al instante en esta tablet y funciona sin internet. Para sacar una copia, toca «Enviar copia a Drive»: se abre el menú de Android; elige Drive y la carpeta. El archivo es una tabla con todo lo llenado hasta ese momento."+(last?" Última copia enviada desde esta tablet: "+new Date(last).toLocaleString("es-DO",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"})+".":" Todavía no has enviado ninguna copia de esta salida."),h("div",{class:"acts"},sh,dl),msg));
-  [["general","General"],["residuos","Residuos"]].forEach(([v,l])=>{const m=missView(v),c=card("Revisión de "+l,m.length?m.length+" casillas vacías. La hoja pide no dejar nada en blanco: escribe NA, Not Observed o Equipment Failure.":"Completa: no quedan casillas vacías.");
+  const links=h("div",{class:"acts"});[["Carpeta de la salida",l.folder],["Informe en formato TOC",l.doc],["Base de datos",l.sheet]].forEach(([t,u])=>{if(u&&String(u).startsWith("https://"))links.append(h("a",{class:"btn sm",href:u,target:"_blank",rel:"noopener",style:"display:inline-flex;align-items:center;text-decoration:none"},t))});
+  const state=!drive?"La copia automática a Drive no está configurada.":pend?(syncErr?"Hay cambios sin subir a Drive. Último intento: "+syncErr+". Se reintenta solo.":"Hay cambios en cola para Drive; suben solos en unos segundos.")
+    :l.t?"Drive al día: última subida "+new Date(l.t).toLocaleString("es-DO",{timeZone:TZ,dateStyle:"medium",timeStyle:"short"})+"."+(l.docError?" El informe no se pudo actualizar ("+l.docError+"); la base de datos sí.":""):"Todavía no se ha subido nada a Drive.";
+  out.push(card("Guardado y copias","Cada cambio se guarda al instante en esta tablet. A los pocos segundos sube solo a Drive: una fila en la base de datos y, cada par de minutos, el informe en formato TOC dentro de la carpeta de la salida. Sin internet queda en cola y sube al volver la señal.",h("p",{class:"msg"},state),links.childElementCount?links:null,h("div",{class:"acts"},up,sh,dl),msg));
+  [["general","General"],["residuos","Residuos"]].forEach(([v,l2])=>{const m=missView(v),c=card("Revisión de "+l2,m.length?m.length+" casillas vacías. La hoja pide no dejar nada en blanco: escribe NA, Not Observed o Equipment Failure.":"Completa: no quedan casillas vacías.");
     if(m.length){const ul=h("ul",{class:"miss"});m.slice(0,10).forEach(x=>ul.append(h("li",null,x.l)));if(m.length>10)ul.append(h("li",null,"… y "+(m.length-10)+" más"));c.append(ul);
-      const goB=h("button",{class:"btn sm",type:"button"},"Ir a "+l);goB.addEventListener("click",()=>go(v));const acts=h("div",{class:"acts"},goB),tx=m.filter(x=>x.text);
+      const goB=h("button",{class:"btn sm",type:"button"},"Ir a "+l2);goB.addEventListener("click",()=>go(v));const acts=h("div",{class:"acts"},goB),tx=m.filter(x=>x.text);
       if(tx.length){const lab="Poner NA en "+tx.length+" casillas de texto",na=h("button",{class:"btn sm",type:"button"},lab);armed(na,lab,()=>{const d=part(v).d;tx.forEach(x=>{if(empty(d[x.k]))d[x.k]="NA";if(x.k2&&empty(d[x.k2]))d[x.k2]="NA"});touch(v);render()});acts.append(na)}
       c.append(acts)}
     out.push(c)});
-  const del=h("button",{class:"btn sm danger",type:"button"},"Borrar esta salida de la tablet");armed(del,"Borrar esta salida de la tablet",()=>{const sid=SID;lsKeys("p:"+sid+":").forEach(lsDel);const idx=lsGet("idx")||{};delete idx[sid];lsSet("idx",idx);lsDel("shared:"+sid);SID=null;parts={};goHome()});
-  out.push(card("Borrar","Solo después de confirmar que la copia llegó a Drive. No se puede deshacer.",h("div",{class:"acts"},del)));
+  const del=h("button",{class:"btn sm danger",type:"button"},"Borrar esta salida de la tablet");armed(del,"Borrar esta salida de la tablet",()=>{const sid=SID;lsKeys("p:"+sid+":").forEach(lsDel);const idx=lsGet("idx")||{};delete idx[sid];lsSet("idx",idx);lsDel("shared:"+sid);lsDel("links:"+sid);const q=Qget();delete q[sid];lsSet("q",q);SID=null;parts={};goHome()});
+  out.push(card("Borrar","Borra la salida solo de esta tablet; lo que ya subió a Drive se queda en Drive. Hazlo solo cuando arriba diga «Drive al día».",h("div",{class:"acts"},del)));
   return out}
 
 /* ---------- navigation ---------- */
@@ -389,42 +460,81 @@ function render(keepScroll){if(!SID)return;const y=window.scrollY;if(gpsStop)gps
   $("main").replaceChildren(...body);totals();badges();window.scrollTo(0,keepScroll===false?0:y);
   const cur=document.querySelector('.stepb[aria-current="true"]'),bar=$("steps");if(cur&&bar&&bar.scrollTo)bar.scrollTo({left:Math.max(0,cur.offsetLeft-bar.offsetLeft-40)})}
 function go(v){VIEW=v;render(false)}
-function openSalida(sid,seed){
+function openSalida(sid,seed,seedRes){
   SID=sid;parts={};STEP={general:0,residuos:0};Q="1";wxMsg="";lastSave=0;
-  lsKeys("p:"+sid+":").forEach(k=>{const v=lsGet(k);if(v&&v.d)parts[k.slice(("p:"+sid+":").length)]=v});
-  if(seed&&!parts.general){parts.general={d:seed,t:Date.now()};saveNow("general")}
+  const pre="p:"+sid+":";lsKeys(pre).forEach(k=>{const v=lsGet(k);if(v&&v.d)parts[k.slice(pre.length)]=v});
+  if(seed&&!parts.general){parts.general={d:seed,t:Date.now()};saveNow("general");if(seedRes){parts.residuos={d:seedRes,t:Date.now()};saveNow("residuos")}markDirty(sid,true);syncSoon(500)}
   lsSet("last",sid);$("tabs").hidden=false;$("home-btn").hidden=false;$("copy-btn").hidden=false;
   go("general");afterChange();pill();if(!part("general").d.wx_src)loadWeather(false)}
-function goHome(){if(gpsStop)gpsStop();if(SID)Object.keys(parts).forEach(saveNow);
+function goHome(){if(gpsStop)gpsStop();if(SID){Object.keys(parts).forEach(saveNow);if(docTimer[SID]||Qget()[SID])markDirty(SID,true)}
   SID=null;VIEW="home";lsSet("last",null);$("tabs").hidden=true;$("steps").hidden=true;$("home-btn").hidden=true;$("copy-btn").hidden=true;$("sub").textContent="Monitoreo costero INTEC – The Ocean Cleanup";renderHome();pill()}
-function renderHome(){const all=lsGet("idx")||{},ids=Object.keys(all).sort((a,b)=>String(all[b].date||"").localeCompare(String(all[a].date||"")));
+/* ---------- home: greeting, weather now, status ---------- */
+const wxCache={};let homeSite="jud";
+function greet(){const hr=+hhmm(new Date()).slice(0,2);return hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches"}
+function homeClock(){const el=$("home-when"),g=$("home-greet");if(!el)return;const now=new Date(),t=lsGet("tech");
+  el.textContent=now.toLocaleDateString("es-DO",{timeZone:TZ,weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+hhmm(now);
+  g.textContent=greet()+(t?", "+String(t).split(" ")[0]:"")}
+function homeStatus(){const el=$("home-st");if(!el)return;const n=Object.keys(lsGet("idx")||{}).length,nq=Object.keys(Qget()).length,on=navigator.onLine!==false,drive=GAS_URL.startsWith("https");
+  const tag=(t,c)=>h("span",{class:"tag"+(c?" "+c:"")},t);
+  el.replaceChildren(tag(on?"Con internet":"Sin internet",on?"ok":"warn"),tag(n===1?"1 salida en esta tablet":n+" salidas en esta tablet"),drive?tag(nq?(nq===1?"1 salida por subir a Drive":nq+" salidas por subir a Drive"):"Drive al día",nq?"warn":"ok"):tag("Drive sin configurar","warn"))}
+async function homeWeather(){const el=$("home-wx");if(!el)return;const s=SITES[homeSite];if(!s){el.textContent="Elige una playa de la lista para ver el clima de ahora.";return}
+  const date=todayRD(),hr=+hhmm(new Date()).slice(0,2),key=homeSite+date+hr,ST={Low:"marea baja",Ebb:"marea bajando",Mid:"marea media",Flood:"marea subiendo",High:"marea alta"};
+  const show=v=>{if($("home-wx")!==el)return;el.textContent="Ahora en "+s[0]+": "+v.weather.split(";")[0].toLowerCase()+", "+v.air_temp+" °C, viento del "+v.wind_dir+" a "+v.wind_speed.replace("(","km/h (")+(v.wave_h?", olas del "+v.wave_dir+" de "+v.wave_h+" m":"")+(v.tide_stage?", "+ST[v.tide_stage]+" ("+v.tide_h+" m)":"")+". Dato de modelo (Open-Meteo) para las "+String(hr).padStart(2,"0")+":00."};
+  if(wxCache[key]){show(wxCache[key]);return}
+  if(navigator.onLine===false){el.textContent="Sin internet: no se puede consultar el clima de ahora.";return}
+  el.textContent="Consultando el clima de ahora en "+s[0]+"…";
+  try{const v=await fetchWx({lat:s[3],lon:s[4]},date,hr);wxCache[key]=v;show(v)}catch(e){if($("home-wx")===el)el.textContent="No se pudo consultar el clima de ahora."}}
+function renderHome(){const all=lsGet("idx")||{},ids=Object.keys(all).sort((a,b)=>String(all[b].date||"").localeCompare(String(all[a].date||""))),q=Qget(),drive=GAS_URL.startsWith("https");
   const list=h("ul",{class:"list"});
-  ids.forEach(id=>{const x=all[id],b=h("button",{class:"salida",type:"button"},h("span",null,x.name||id,h("small",null,(x.date||"sin fecha")+(x.unit?" · "+x.unit:"")+(x.city?" · "+x.city:""))),h("span",{"aria-hidden":"true"},"›"));b.addEventListener("click",()=>openSalida(id));list.append(h("li",null,b))});
+  ids.forEach(id=>{const x=all[id],lk=lsGet("links:"+id),st=!drive?null:q[id]?h("span",{class:"tag warn"},"Por subir"):lk&&lk.t?h("span",{class:"tag ok"},"En Drive"):null;
+    const b=h("button",{class:"salida",type:"button"},h("span",null,x.name||id,h("small",null,(x.date||"sin fecha")+(x.unit?" · "+x.unit:"")+(x.tech?" · "+x.tech:""))),st,h("span",{"aria-hidden":"true"},"›"));b.addEventListener("click",()=>openSalida(id));list.append(h("li",null,b))});
+  const hero=h("section",{class:"card hero"},h("h2",{id:"home-greet"},greet()),h("p",{class:"when",id:"home-when"}),h("p",{class:"wx",id:"home-wx"}),h("div",{class:"tags",id:"home-st"}));
+  const tsel=h("select",{id:"new-tech"});tsel.append(h("option",{value:""},"Elige tu nombre…"));TECHS.forEach(([v])=>tsel.append(h("option",{value:v},v)));tsel.append(h("option",{value:"otro"},"Otra persona…"));
+  const tother=h("input",{id:"new-tech-name",type:"text",autocomplete:"off"}),tw=h("div",{class:"f wide",hidden:true},h("label",{class:"lab",for:"new-tech-name"},"Nombre y apellido"),tother);
+  const saved=lsGet("tech");if(saved){if(TECHS.some(t=>t[0]===saved))tsel.value=saved;else{tsel.value="otro";tother.value=saved;tw.hidden=false}}
   const sel=h("select",{id:"new-site"});Object.entries(SITES).forEach(([k,v])=>sel.append(h("option",{value:k},v[0]+" ("+v[2]+")")));sel.append(h("option",{value:"otro"},"Otro sitio…"));
-  const other=h("input",{id:"new-name",type:"text",autocomplete:"off"}),ow=h("div",{class:"f wide",hidden:true},h("label",{class:"lab",for:"new-name"},"Nombre del sitio"),other);
-  const date=h("input",{id:"new-date",type:"date",value:todayRD()}),msg=h("p",{class:"msg"}),goB=h("button",{class:"btn pri",type:"button"},"Crear y abrir");
-  sel.addEventListener("change",()=>{ow.hidden=sel.value!=="otro"});
-  goB.addEventListener("click",()=>{if(!date.value){msg.textContent="Elige la fecha de la salida.";return}let code=sel.value,name,city="",un="";
-    if(code==="otro"){name=other.value.trim();if(!name){msg.textContent="Escribe el nombre del sitio.";return}code=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24)||"sitio"}
-    else{name=SITES[code][0]+" ("+code[0].toUpperCase()+code.slice(1)+")";city=SITES[code][1];un=SITES[code][2]}
-    const seed={site:name,date:date.value,utm_zone:"19 N"};if(city)seed.city=city;if(un)seed.unit=un;openSalida(code+"_"+date.value,seed)});
-  $("main").replaceChildren(
-    card("Nueva salida","Elige la playa y la fecha. Al abrirla se carga el clima de ese momento y puedes tomar las coordenadas con el GPS.",h("div",{class:"form"},h("div",{class:"f"},h("label",{class:"lab",for:"new-site"},"Playa"),sel),h("div",{class:"f"},h("label",{class:"lab",for:"new-date"},"Fecha"),date),ow),h("div",{class:"acts"},goB),msg),
-    card("Salidas en esta tablet",ids.length?"Toca una salida para seguir llenándola.":"Todavía no hay salidas. Cuando crees la primera, quedará guardada en esta tablet y aparecerá aquí.",ids.length?list:null))}
+  if(SITES[homeSite])sel.value=homeSite;
+  const other=h("input",{id:"new-name",type:"text",autocomplete:"off"}),ow=h("div",{class:"f",hidden:true},h("label",{class:"lab",for:"new-name"},"Nombre del sitio"),other);
+  const usel=h("select",{id:"new-unit"},h("option",{value:"Impact"},"Impact"),h("option",{value:"Control"},"Control")),uw=h("div",{class:"f",hidden:true},h("label",{class:"lab",for:"new-unit"},"Unidad experimental"),usel);
+  const date=h("input",{id:"new-date",type:"date",value:todayRD()}),msg=h("p",{class:"msg"}),goB=h("button",{class:"btn pri",type:"button"},"Crear y abrir"),codeEl=h("p",{class:"msg"});
+  const techName=()=>tsel.value==="otro"?tother.value.trim():tsel.value;
+  const cur=()=>{let code=sel.value,sc,un;if(code==="otro"){const n=other.value.trim();sc=n?n.normalize("NFD").replace(/[^A-Za-z]/g,"").slice(0,3).replace(/^./,c=>c.toUpperCase()):"";un=usel.value}else{sc=SITES[code][5];un=SITES[code][2]}return{sc,un}};
+  const prev=()=>{const c=cur();codeEl.textContent=date.value&&c.sc?"Código de la carpeta en Drive: "+makeCode(date.value,c.sc,c.un):""};
+  tsel.addEventListener("change",()=>{tw.hidden=tsel.value!=="otro";if(tsel.value&&tsel.value!=="otro"){lsSet("tech",tsel.value);homeClock()}});
+  tother.addEventListener("change",()=>{if(tother.value.trim()){lsSet("tech",tother.value.trim());homeClock()}});
+  sel.addEventListener("change",()=>{const o=sel.value==="otro";ow.hidden=!o;uw.hidden=!o;homeSite=sel.value;prev();homeWeather()});
+  other.addEventListener("input",prev);usel.addEventListener("change",prev);date.addEventListener("change",prev);
+  goB.addEventListener("click",()=>{const tech=techName();if(!tech){msg.textContent="Elige el técnico que va a llenar la hoja.";return}if(!date.value){msg.textContent="Elige la fecha de la salida.";return}
+    let key=sel.value,name,city="",un,beach;const c=cur();
+    if(key==="otro"){name=other.value.trim();if(!name||!c.sc){msg.textContent="Escribe el nombre del sitio.";return}key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,24)||"sitio";un=c.un;beach=name;name=name+" ("+c.sc+")"}
+    else{name=SITES[key][0]+" ("+SITES[key][5]+")";city=SITES[key][1];un=SITES[key][2];beach=SITES[key][6]}
+    lsSet("tech",tech);const code=makeCode(date.value,c.sc,un);
+    const seed={site:name,date:date.value,utm_zone:"19 N",unit:un,tech,code,beach,folder_id:code,video_id:code+"_T1_TRA_Vid_001"};if(city)seed.city=city;if(TECHS.some(t=>t[0]===tech))seed.surveyors=[tech];else seed.surveyors_other=tech;
+    const res={};["1","2","3"].forEach(n=>{res["q"+n+"_lq_photo"]=code+"_LQ"+n+"_QUA_Pho_001";res["q"+n+"_sq_photo"]=code+"_SQ"+n+"_QUA_Pho_001"});
+    openSalida(key+"_"+date.value,seed,res)});
+  const cin=h("input",{id:"cfg-code",type:"text",autocomplete:"off",placeholder:"Pega aquí el código de configuración"}),cmsg=h("p",{class:"msg"}),cbtn=h("button",{class:"btn sm",type:"button"},"Guardar configuración");
+  cbtn.addEventListener("click",()=>{const o=readCfg(cin.value);if(!o){cmsg.textContent="Ese código no es válido. Cópialo completo, sin espacios.";return}lsSet("cfg",o);location.reload()});
+  const cfgCard=card("Configuración de esta tablet",(TECHS.length?TECHS.length+" técnicos cargados. ":"Sin lista de técnicos. ")+(drive?"Copia automática a Drive activada.":"Copia automática a Drive sin activar.")+" El código de configuración lo entrega el coordinador; se pega una sola vez en cada tablet.",h("div",{class:"form"},h("div",{class:"f wide"},h("label",{class:"lab",for:"cfg-code"},"Código de configuración"),cin)),h("div",{class:"acts"},cbtn),cmsg);
+  $("main").replaceChildren(hero,
+    card("Nueva salida",drive?"Al crearla se arma en Drive la carpeta de la salida (con Fotos, Videos y Otros), el informe en formato TOC y su fila en la base de datos.":"Elige quién llena la hoja, la playa y la fecha. La copia automática a Drive todavía no está activada; todo queda guardado en esta tablet.",h("div",{class:"form"},h("div",{class:"f wide"},h("label",{class:"lab",for:"new-tech"},"Técnico que llena la hoja"),tsel),tw,h("div",{class:"f"},h("label",{class:"lab",for:"new-site"},"Playa"),sel),h("div",{class:"f"},h("label",{class:"lab",for:"new-date"},"Fecha"),date),ow,uw),codeEl,h("div",{class:"acts"},goB),msg),
+    card("Salidas en esta tablet",ids.length?"Toca una salida para seguir llenándola.":"Todavía no hay salidas. Cuando crees la primera, quedará guardada en esta tablet y aparecerá aquí.",ids.length?list:null),cfgCard);
+  prev();homeClock();homeStatus();homeWeather()}
 
 /* ---------- boot ---------- */
 $("home-btn").addEventListener("click",goHome);
 $("copy-btn").addEventListener("click",()=>go("copias"));
-window.addEventListener("online",()=>{pill();if(SID&&!part("general").d.wx_src)loadWeather(false)});
-window.addEventListener("offline",pill);
-const flushAll=()=>{if(SID)Object.keys(parts).forEach(n=>{clearTimeout(saveT[n]);saveNow(n)})};
-document.addEventListener("visibilitychange",()=>{if(document.hidden)flushAll()});
+window.addEventListener("online",()=>{pill();syncFail=0;syncSoon(1000);if(SID&&!part("general").d.wx_src)loadWeather(false);if(!SID){homeStatus();homeWeather()}});
+window.addEventListener("offline",()=>{pill();if(!SID)homeStatus()});
+function flushAll(){if(SID)Object.keys(parts).forEach(n=>{clearTimeout(saveT[n]);if(parts[n])lsSet("p:"+SID+":"+n,parts[n])})}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushAll();else{syncSoon(1500);if(!SID){homeClock();homeStatus();homeWeather()}}});
 window.addEventListener("pagehide",flushAll);
+setInterval(()=>{if(!SID){homeClock();homeStatus()}},30000);
+setInterval(()=>{if(!SID)homeWeather();if(Object.keys(Qget()).length&&!syncBusy)syncAll()},300000);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 const last=lsGet("last");
 if(last&&lsKeys("p:"+last+":").length)openSalida(last);else renderHome();
-pill();
+pill();if(Object.keys(Qget()).length)syncSoon(2000);
 </script>
 </body>
 </html>
